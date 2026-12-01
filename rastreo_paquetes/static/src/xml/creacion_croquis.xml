@@ -12,36 +12,60 @@
                 class="cc-croquis-svg"
                 viewBox="0 0 800 500"
                 preserveAspectRatio="xMidYMid meet">
+
+                <t t-set="colorActivo" t-value="props.colorRack || '#cccccc'"/>
+
+                <!-- Fondo de la bodega -->
                 <rect
                     t-att-x="layout.offsetX"
                     t-att-y="layout.offsetY"
                     t-att-width="layout.ancho"
                     t-att-height="layout.largo"
                     fill="#fff8f0"
-                    stroke="#ff8a3d"
-                    stroke-width="2"
-                    stroke-dasharray="6 4"
+                    stroke="none"
                     rx="6"/>
 
+                <!-- Paredes de la bodega (con hueco si tieneEntrada = true) -->
+                <path
+                    t-att-d="layout.bordePath"
+                    fill="none"
+                    t-att-stroke="colorActivo"
+                    stroke-width="2.5"
+                    stroke-dasharray="6 4"
+                    stroke-linecap="round"/>
+
+                <!-- Etiqueta visual de entrada alineada con la abertura de la pared -->
+                <text t-if="layout.tieneEntrada"
+                    t-att-x="layout.entradaCentroX"
+                    t-att-y="layout.offsetY + 2"
+                    text-anchor="middle"
+                    dominant-baseline="middle"
+                    font-size="9"
+                    fill="#475569"
+                    font-weight="600">
+                    ENTRADA
+                </text>
+
+                <!-- Pasillos en azul grisáceo -->
                 <g t-foreach="layout.pasillos" t-as="p" t-key="p.id">
                     <rect
                         t-att-x="p.x"
                         t-att-y="p.y"
                         t-att-width="p.w"
                         t-att-height="p.h"
-                        fill="#cfe3ff"
-                        stroke="#7aa7e0"
+                        fill="#c5d1de"
+                        stroke="#7c8fa6"
                         stroke-width="1"
                         stroke-dasharray="3 3"
                         rx="2"
-                        opacity="0.8"/>
+                        opacity="0.85"/>
                     <text
                         t-att-x="p.x + p.w / 2"
                         t-att-y="p.y + p.h / 2"
                         text-anchor="middle"
                         dominant-baseline="middle"
                         font-size="9"
-                        fill="#4f7cff"
+                        fill="#475569"
                         font-weight="700">
                         PASILLO
                     </text>
@@ -49,13 +73,14 @@
 
                 <text
                     t-att-x="layout.offsetX + layout.ancho / 2"
-                    t-att-y="layout.offsetY - 10"
+                    t-att-y="layout.offsetY - 12"
                     text-anchor="middle"
                     font-size="12"
-                    fill="#7a869a">
+                    fill="#64748b">
                     Bodega: <t t-esc="props.anchoBodega"/> × <t t-esc="props.largoBodega"/> m
                 </text>
 
+                <!-- Racks con el color seleccionado por el usuario (gris por defecto) -->
                 <g t-foreach="layout.racks" t-as="r" t-key="r.id">
                     <rect
                         t-att-x="r.x"
@@ -63,16 +88,18 @@
                         t-att-width="r.w"
                         t-att-height="r.h"
                         rx="3"
-                        fill="none"
-                        stroke="#ff8a3d"
-                        stroke-width="1.5"
-                        opacity="0.9"/>
+                        fill="#ffffff"
+                        t-att-stroke="colorActivo"
+                        stroke-width="1.8"
+                        opacity="0.95"/>
                 </g>
             </svg>
 
             <div t-if="layout.valido" class="cc-croquis-legend">
-               <span>
-                    <b t-esc="props.porAncho"/> × <b t-esc="props.porLargo"/> × <b t-esc="props.alturaBodega"/> = <b t-esc="props.racksBase"/> racks
+                <span>
+                    <b t-esc="props.porAncho"/> × <b t-esc="props.porLargo"/> × <b t-esc="props.alturaBodega"/>
+                    <t t-if="props.tieneEntrada"> (- <b t-esc="(props.porAncho &gt;= 2 ? 2 : 1) * props.alturaBodega"/> entrada)</t>
+                    = <b t-esc="props.racksBase"/> racks
                     <t t-if="props.totalRacks &gt; props.racksBase">
                         (+ <b t-esc="props.totalRacks - props.racksBase"/> adicionales = <b t-esc="props.totalRacks"/> total)
                     </t>

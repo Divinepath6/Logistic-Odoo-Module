@@ -2,23 +2,24 @@ from odoo import models, fields, api
 from odoo.exceptions import UserError
 import base64
 import json
+
 class rastreo_bodega_cliente(models.Model):
     _name = 'rastreo.bodega_cliente'
     _description = 'Clase para guardar la relacion entre bodegas'
-    
+
     pedido_id = fields.Many2one(
         'rastreo.pedido',
         string='Pedido',
-        required=True,   
-        ondelete='cascade',  
+        required=True,
+        ondelete='cascade',
     )
 
     bodegas_ids = fields.One2many(
         'rastreo.bodega',
-        'bodega_cliente_id',   
+        'bodega_cliente_id',
         string='Bodegas',
     )
-    ubicacion = fields.Char(  
+    ubicacion = fields.Char(
         string='Ubicación de la bodega',
     )
 
@@ -48,7 +49,7 @@ class rastreo_bodega_cliente(models.Model):
 
         Pricelist = self.env['product.pricelist']
         domain_pricelist = [('currency_id', '=', moneda_activa.id)]
-        
+
         if con_iva:
             pricelist = Pricelist.search(domain_pricelist + [('name', 'ilike', 'IVA')], limit=1)
             if not pricelist:
@@ -66,7 +67,7 @@ class rastreo_bodega_cliente(models.Model):
             })
 
         Tax = self.env['account.tax']
-        impuesto_iva = Tax.search([
+        impuesto_iva_general = Tax.search([
             ('type_tax_use', '=', 'sale'),
             ('amount', '=', 16.0),
             ('price_include', '=', False),
@@ -74,7 +75,7 @@ class rastreo_bodega_cliente(models.Model):
         ], limit=1)
 
         bodega_cliente = self.search([('pedido_id', '=', pedido_id)], limit=1)
-        
+
         with self.env.cr.savepoint():
             if bodega_cliente:
                 bodega_cliente.write({'ubicacion': ubicacion or ''})
@@ -98,6 +99,9 @@ class rastreo_bodega_cliente(models.Model):
                         f"El rack {rack_id} no existe o no tiene producto de inventario."
                     )
 
+                color_bodega_id = int(b.get('color_id')) if b.get('color_id') else False
+                tiene_entrada = bool(b.get('entrada') or b.get('tiene_entrada'))
+
                 bodega_creada = Bodega.create({
                     'bodega_cliente_id': bodega_cliente.id,
                     'nombre': b.get('nombre') or '',
@@ -107,22 +111,23 @@ class rastreo_bodega_cliente(models.Model):
                     'largo': float(b.get('largo') or 0.0),
                     'niveles': int(b.get('niveles') or 0),
                     'costoRack': float(b.get('costoRack') or 0.0),
-                    'color': b.get('color_id') or False,
+                    'color': color_bodega_id,
                     'rack_id': rack.id,
                     'separacion_arriba': int(b.get('separacion_arriba') or 30),
                     'separacion_abajo': int(b.get('separacion_abajo') or 30),
                     'separacion_izquierda': int(b.get('separacion_izquierda') or 30),
                     'separacion_derecha': int(b.get('separacion_derecha') or 30),
                     'racks_ocupados': int(b.get('racks_ocupados') or 0),
+                    'entrada': tiene_entrada,
                 })
 
                 racks_info.append({
                     'producto_': rack.producto_id,
                     'costo': float(b.get('costoRack') or 0.0),
                     'cantidad': int(b.get('racks_ocupados') or 0),
-                    'rack_id': rack.id, 
+                    'rack_id': rack.id,
                     'numero': b.get('numero_bodega') or '',
-                    'color': b.get('color_id'),
+                    'color': color_bodega_id,
                 })
 
                 bodega_adicional = self.env['rastreo.bodega_adicional']
@@ -131,17 +136,19 @@ class rastreo_bodega_cliente(models.Model):
                     producto_id = int(d.get('producto_id')) if d.get('producto_id') else False
                     if not producto_id:
                         raise UserError("Una bodega tiene productos no existentes en Odoo")
-                    
+
                     producto_ = self.env['product.product'].browse(producto_id)
                     if not producto_.exists():
                         raise UserError(f"El {producto_} no existe")
-                    
+
+                    color_adicional_id = int(d.get('color_id')) if d.get('color_id') else False
+
                     bodega_adicional.create({
                         'numero': float(d.get('numero') or 0.0),
                         'costo_rack': float(d.get('costo_rack') or 0.0),
                         'almacenaje_rack': int(d.get('almacenaje_rack') or 0),
                         'racks_ocupados': float(d.get('racks_ocupados') or 0),
-                        'color': d.get('color_id') or False,
+                        'color': color_adicional_id,
                         'producto_id': producto_.id,
                         'bodega_adicional_id': bodega_creada.id,
                         'currency_id': moneda_activa.id,
@@ -149,43 +156,66 @@ class rastreo_bodega_cliente(models.Model):
                     racks_info.append({
                         'producto_': producto_,
                         'costo': float(d.get('costo_rack') or 0.0),
-                        'rack_id': rack.id, 
+                        'rack_id': int(d.get('rack_id')) if d.get('rack_id') else rack.id,
                         'cantidad': int(d.get('racks_ocupados') or 0),
                         'numero': d.get('numero') or '',
-                        'color': d.get('color_id') or False,
+                        'color': color_adicional_id,
                     })
 
             if not guardar_cotizacion:
                 return {'success': True, 'id': pedido.id}
-            
+
             sale = pedido.sale_order_id
             if not sale.exists():
                 return {'success': False, 'error': "No existe la Cotización"}
-            
-            lineas_vals = []
-            for info in racks_info:
-                precio_ingresado = info['costo']
-                
-                tiene_iva_producto = bool(info['producto_'].taxes_id.filtered(
-                    lambda t: t.company_id == sale.company_id and t.amount > 0
-                ))
 
-                if con_iva and tiene_iva_producto and impuesto_iva:
-                    precio_unitario_odoo = precio_ingresado / (1.0 + (impuesto_iva.amount / 100.0))
-                    taxes_command = [(6, 0, [impuesto_iva.id])]
+            # Agrupar líneas con mismo producto, precio y color
+            racks_agrupados = {}
+            for info in racks_info:
+                prod = info['producto_']
+                costo_unitario = round(float(info['costo'] or 0.0), 4)
+                color_id = int(info['color']) if info.get('color') else False
+                clave = (prod.id, costo_unitario, color_id)
+
+                if clave in racks_agrupados:
+                    racks_agrupados[clave]['cantidad'] += int(info['cantidad'] or 0)
                 else:
-                    precio_unitario_odoo = precio_ingresado / 1.16 if tiene_iva_producto else precio_ingresado
+                    racks_agrupados[clave] = {
+                        'producto_': prod,
+                        'costo': float(info['costo'] or 0.0),
+                        'cantidad': int(info['cantidad'] or 0),
+                        'rack_id': info['rack_id'] or False,
+                        'color': color_id,
+                    }
+
+            lineas_vals = []
+            for idx_linea, info in enumerate(racks_agrupados.values(), start=1):
+                prod = info['producto_']
+                precio_con_iva = float(info['costo'] or 0.0)
+
+                # Buscar IVA 16% no incluido en precio para que Odoo lo calcule sobre el subtotal
+                iva_producto = prod.taxes_id.filtered(
+                    lambda t: t.company_id == sale.company_id and t.amount == 16.0 and not t.price_include
+                )[:1]
+                impuesto_aplicar = iva_producto or impuesto_iva_general
+
+                if con_iva and impuesto_aplicar:
+                    factor_iva = 1.0 + (impuesto_aplicar.amount / 100.0)
+                    precio_sin_iva = precio_con_iva / factor_iva
+                    taxes_command = [(6, 0, [impuesto_aplicar.id])]
+                else:
+                    precio_sin_iva = precio_con_iva / 1.16
                     taxes_command = [(5, 0, 0)]
 
                 linea_dict = {
-                    'product_id': info['producto_'].id,
+                    'product_id': prod.id,
                     'product_uom_qty': info['cantidad'] or 1,
-                    'price_unit': precio_unitario_odoo,
-                    'name': info['producto_'].name,
+                    'price_unit': precio_sin_iva,
+                    'name': prod.name,
                     'rastreo_rack_id': info['rack_id'] or False,
                     'rastreo_color_id': info['color'] or False,
-                    'rastreo_numero': info['numero'] or '',
-                    'tax_ids': taxes_command,  
+                    'rastreo_numero': str(idx_linea),
+                    'tax_ids': taxes_command,
                 }
 
                 lineas_vals.append((0, 0, linea_dict))
@@ -227,7 +257,6 @@ class rastreo_bodega_cliente(models.Model):
             'pricelist_id': pricelist.id,
         }
 
-
     @api.model
     def obtener_bodega(self, pedido_id):
         if not pedido_id:
@@ -235,13 +264,14 @@ class rastreo_bodega_cliente(models.Model):
         pedido = self.env['rastreo.pedido'].browse(pedido_id)
         if not pedido.exists():
             raise UserError("Bodega: El pedido indicado no existe.")
-            
+
         bodega = self.search([('pedido_id', '=', pedido_id)], limit=1)
 
         if not bodega.exists():
-            return{
-                'success':False
-            }                    
+            return {
+                'success': False
+            }
+
         bodegas = self.env['rastreo.bodega'].search(
             [('bodega_cliente_id', '=', bodega.id)],
             order='numero_bodega',
@@ -260,7 +290,7 @@ class rastreo_bodega_cliente(models.Model):
                     'almacenaje': d.almacenaje_rack or 0,
                     'racks_ocupados': d.racks_ocupados or 0,
                     'producto_id': d.producto_id.id,
-                    'rack_nombre':  d.producto_id.name or '',   
+                    'rack_nombre': d.producto_id.name or '',
                     'color_id': d.color.id or False,
                     'color_hex': d.color.color_hex or '',
                     'color_clave': d.color.clave or '',
@@ -278,27 +308,26 @@ class rastreo_bodega_cliente(models.Model):
                 'color_hex': (b.color.color_hex or ''),
                 'color_clave': (b.color.clave or ''),
                 'rack_id': b.rack_id.id if hasattr(b.rack_id, 'id') else int(b.rack_id or 0),
-                'separacion_arriba' : int(b.separacion_arriba or 30),
-                'separacion_abajo' : int(b.separacion_abajo or 30),
-                'separacion_izquierda' : int(b.separacion_izquierda or 30),
-                'separacion_derecha' : int(b.separacion_derecha or 30),
+                'separacion_arriba': int(b.separacion_arriba or 30),
+                'separacion_abajo': int(b.separacion_abajo or 30),
+                'separacion_izquierda': int(b.separacion_izquierda or 30),
+                'separacion_derecha': int(b.separacion_derecha or 30),
                 'racks_ocupados': int(b.racks_ocupados or 0),
-                'detalle_racks' : detalle_racks or [],
+                'entrada': bool(b.entrada),
+                'detalle_racks': detalle_racks or [],
             })
-            
+
         return {
-                'success': True,
-                'data': {
-                    'id': bodega.id,
-                    'ubicacion': bodega.ubicacion or '',
-                    'bodegas': bodegas_lista
-                }
+            'success': True,
+            'data': {
+                'id': bodega.id,
+                'ubicacion': bodega.ubicacion or '',
+                'bodegas': bodegas_lista
+            }
         }
-    
-  
+
     @api.model
     def generar_pdf_croquis(self, datos):
-     
         company = self.env.company
         if company.logo:
             logo_b64 = company.logo.decode('utf-8') if isinstance(company.logo, bytes) else company.logo

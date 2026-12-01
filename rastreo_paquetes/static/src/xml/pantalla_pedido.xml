@@ -341,7 +341,7 @@
                                             %): </label>
                                         <input type="date"
                                             class="form-control"
-                                            t-model="t.fecha_compromiso"
+                                            t-att-value="t.fecha_compromiso"
                                             t-on-change="(ev) => this.onVerificarFechaTerminoCliente(t_index, ev)" />
                                     </div>
                                 </t>
@@ -395,7 +395,7 @@
                                     <tr>
                                         <th>Referencia</th>
                                         <th>Fecha</th>
-                                        <th class="text-end">Monto (USD)</th>
+                                        <th class="text-end">Cantidad </th>
                                         <th class="text-end">Precio Dólar</th>
                                         <th>Estado</th>
                                         <th class="text-center">PDF anticipo</th>
@@ -737,7 +737,7 @@
                                     <tr>
                                         <th>Referencia</th>
                                         <th>Fecha de Anticipo</th>
-                                        <th class="text-end">Cantidad transferida</th>
+                                        <th class="text-end">Cantidad </th>
                                         <th class="text-end">Precio dólar</th>
                                         <th class="text-center">PDF anticipo</th>
                                     </tr>
@@ -745,7 +745,7 @@
                                 <tbody>
                                     <t
                                         t-if="state.detalleProveedor and state.detalleProveedor.length">
-                                        <tr t-foreach="state.detalleProveedor" t-as="d" t-key="d.id">
+                                        <tr t-foreach="state.detalleProveedor" t-as="d" t-key="d.anticipoId">
                                             <td>
                                                 <strong>
                                                     <t t-esc="d.referencia" />

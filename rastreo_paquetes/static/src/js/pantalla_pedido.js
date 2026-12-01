@@ -458,7 +458,7 @@ export class PantallaPedido extends Component {
             if(resultado.success){
                 await this.cargarPedido()
             }else{
-                
+                this.notification.add("Faltan Datos para cambiar el estado", { type: "warning" });
             }
         }catch(e){
             console.log(e)
@@ -1010,7 +1010,6 @@ async eliminarPedido() {
             this.notification.add("Pedido eliminado correctamente", {
                 type: "success",
             });
-            // Regresamos directo sin llamar a onGuardarDetalleGeneral() porque el registro ya no existe
             await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
         } else {
             this.notification.add(

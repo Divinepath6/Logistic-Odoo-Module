@@ -42,8 +42,7 @@ class rastreo_bodega(models.Model):
     )
     rack_id = fields.Many2one(
         'rastreo.rack_detalle',
-        string='Rack',  
-        required=True,  
+        string='Rack',   
     )
 
     color = fields.Many2one(
@@ -70,4 +69,8 @@ class rastreo_bodega(models.Model):
     bodega_adicional_ids = fields.One2many(
         'rastreo.bodega_adicional',
         'bodega_adicional_id',  
+    )
+    entrada = fields.Boolean(
+        string= 'Si tiene entreda',
+        default=False,
     )

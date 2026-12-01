@@ -2,6 +2,19 @@
 <templates xml:space="preserve">
     <t t-name="rastreo_paquetes.pantalla_croquis">
         <div class="o_creacion_croquis">
+
+        <div t-if="state.cargando"
+                style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: wait;">
+                <div style="background: #ffffff; padding: 1.5rem 2rem; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center; min-width: 260px;">
+                    <div style="font-weight: 600; font-size: 1rem; color: #1e293b;">
+                        Generando PDF...
+                    </div>
+                    <div style="font-size: 0.85rem; color: #64748b; margin-top: 0.25rem;">
+                        Por favor espere.
+                    </div>
+                </div>
+            </div>
+
             <div class="cc-header">
                 <button class="odoo-btn odoo-btn-ghost" t-on-click="onClickRegresar">
                     <i class="fa fa-arrow-left"/> Regresar
@@ -9,25 +22,25 @@
 
                 <div class="cc-title-text">
                     <h3 class="cc-card-title">
-                     Cliente: <span class="odoo-highlight"><t t-esc=" state.clienteNombre "/></span>
+                        Cliente: <span class="odoo-highlight"><t t-esc="state.clienteNombre"/></span>
                     </h3>
                 </div>
 
                 <div class="cc-title-text">
                     <h3 class="cc-card-title">
-                        Cotizacion: <span class="odoo-highlight"><t t-esc=" state.guia"/></span>
+                        Cotizacion: <span class="odoo-highlight"><t t-esc="state.guia"/></span>
                     </h3>
                 </div>
 
-
                 <button class="odoo-btn odoo-btn-primary" t-on-click="onGuardarCotizacion">
                     <i class="fa fa-save"/> Guardar en Cotización
-                 </button>
+                </button>
 
                 <button class="odoo-btn odoo-btn-warning" t-on-click="onClickCambiarEstado">
                     <i class="fa fa-exchange"/> Confirmar propuesta
                 </button>
             </div>
+
             <div class="odoo-tabs">
                 <t t-foreach="state.bodegas" t-as="bodega" t-key="bodega_index">
                     <button class="odoo-tab"
@@ -46,14 +59,12 @@
                     <i class="fa fa-plus"/> Añadir bodega
                 </button>
             </div>
-            
-            <div class="cc-body">
 
+            <div class="cc-body">
                 <div class="cc-col-left cc-scroll-container">
 
                     <div class="cc-card">
                         <h3 class="cc-card-title cc-title-actions">
-
                             <div class="cc-title-buttons">
                                 <button class="odoo-btn odoo-btn-primary odoo-btn-sm" t-on-click="onCalcular">
                                     <i class="fa fa-refresh"/> Recalcular
@@ -62,12 +73,11 @@
                                     <i class="fa fa-save"/> Guardar
                                 </button>
                             </div>
-                            
                         </h3>
 
                         <div class="odoo-field-croquis">
-                              <label class="odoo-label-croquis"> Nombre:</label>
-                             <input type="text" class="odoo-input"
+                            <label class="odoo-label-croquis"> Nombre:</label>
+                            <input type="text" class="odoo-input"
                                    placeholder="Nombre de la bodega"
                                    t-model="state.bodegaNombre"/>
                         </div>
@@ -75,21 +85,19 @@
                         <div class="odoo-field-croquis">
                             <label class="odoo-label-croquis">Elegir rack:</label>
                             <select class="odoo-select"
-                                t-ref="rackSelect"
-                                t-on-change="onRackChange">
-                            <option value="">— Selecciona un rack —</option>
-                            <t t-foreach="state.rackTipos" t-as="rack" t-key="rack_index">
-                                <option t-att-value="rack_index" t-esc="rack[0]"/>
-                            </t>
-                        </select>
+                                    t-ref="rackSelect"
+                                    t-on-change="onRackChange">
+                                <option value="">— Selecciona un rack —</option>
+                                <t t-foreach="state.rackTipos" t-as="rack" t-key="rack_index">
+                                    <option t-att-value="rack_index" t-esc="rack[0]"/>
+                                </t>
+                            </select>
                         </div>
 
                         <div class="odoo-field-croquis">
-                            <label class="odoo-label-croquis">Elegir costo del rack: <h3 class="cc-card-title">
-                                    (DOLARES)
-                                </h3>
+                            <label class="odoo-label-croquis">Elegir costo del rack:
+                                <h3 class="cc-card-title">(DOLARES)</h3>
                             </label>
-
                             <input type="number" class="odoo-input"
                                    placeholder="$0.00"
                                    t-model="state.rackSeleccionadoCosto"
@@ -99,9 +107,8 @@
                         <div class="odoo-field-croquis">
                             <label class="odoo-label-croquis">Elegir color del rack:</label>
                             <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <span class="odoo-color-swatch" t-att-style="'background-color: ' + state.colorSeleccionado" />
-                                </div>
-
+                                <span class="odoo-color-swatch" t-att-style="'background-color: ' + state.colorSeleccionado"/>
+                            </div>
                             <button class="odoo-btn odoo-btn-warning" t-on-click="onSeleccionarColor">
                                 <i class="fa fa-exchange"/> Color
                             </button>
@@ -110,16 +117,23 @@
                         <div class="odoo-field-croquis">
                             <label for="almacenaje" class="form-label fw-bold"> Almacenaje: </label>
                             <span type="number"
-                                    placeholder="0.00"
-                                   t-esc="state.rackSeleccionadoAlmacenaje"/>
+                                  placeholder="0.00"
+                                  t-esc="state.rackSeleccionadoAlmacenaje"/>
                         </div>
                     </div>
 
+                    <!-- CARD: MEDIDAS DE LA BODEGA -->
                     <div class="cc-card">
-                        <h3 class="cc-card-title">
-                            <span class="cc-badge-dot"></span>
-                            Medidas de la bodega
-                        </h3>
+                        <div class="cc-card-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span class="cc-badge-dot"></span>
+                                <span>Medidas de la bodega</span>
+                            </div>
+                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                <input type="checkbox" t-model="state.imprimirMedidas"/>
+                                <span>Imprimir</span>
+                            </label>
+                        </div>
 
                         <div class="odoo-field-croquis">
                             <label class="odoo-label-croquis">Altura (Niveles):</label>
@@ -144,57 +158,81 @@
                                    t-model="state.largoBodega"
                                    t-on-change="onCalcular"/>
                         </div>
-                    
+
+                        <!-- SUB-CARD: SEPARACIONES -->
                         <div class="cc-card">
-                            <h3 class="cc-card-title">
-                                <span class="cc-badge-dot"></span>
-                                Separaciones:
-                            </h3>
+                            <div class="cc-card-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="cc-badge-dot"></span>
+                                    <span>Separaciones:</span>
+                                </div>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                    <input type="checkbox" t-model="state.imprimirSeparaciones"/>
+                                    <span>Imprimir</span>
+                                </label>
+                            </div>
 
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Separación Arriba (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.sepParedArr"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.sepParedArr"
+                                       t-on-change="onCalcular"/>
                             </div>
 
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Separación Abajo (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.sepParedAba"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.sepParedAba"
+                                       t-on-change="onCalcular"/>
                             </div>
 
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Separación Izquierda (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.sepParedIzq"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.sepParedIzq"
+                                       t-on-change="onCalcular"/>
                             </div>
 
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Separación Derecha (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.sepParedDer"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.sepParedDer"
+                                       t-on-change="onCalcular"/>
                             </div>
-                            
+
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Minimo Pasillo Vertical (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.minimoPasilloX"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.minimoPasilloX"
+                                       t-on-change="onCalcular"/>
                             </div>
-                            
+
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Minimo Pasillo Horizontal (CM):</label>
                                 <input type="number" class="odoo-input"
-                                    t-model="state.minimoPasilloY"
-                                    t-on-change="onCalcular"/>
+                                       t-model="state.minimoPasilloY"
+                                       t-on-change="onCalcular"/>
                             </div>
-                            
                         </div>
 
+                        <div class="cc-card">
+                            <div class="cc-card-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="cc-badge-dot"></span>
+                                    <span>Entrada:</span>
+                                </div>
+                            </div>
+
+                            <div class="odoo-field-croquis" style="display: flex; align-items: center; justify-content: space-between;">
+                                <label class="odoo-label-croquis" style="margin: 0; cursor: pointer;" for="chk_tiene_entrada">
+                                    Dibujar entrada 
+                                </label>
+                                <input id="chk_tiene_entrada"
+                                       type="checkbox"
+                                       t-model="state.tieneEntrada"
+                                       t-on-change="onCalcular"/>
+                            </div>
+                        </div>
 
                         <div class="odoo-field">
                             <label class="odoo-label">Comentarios:</label>
@@ -204,11 +242,13 @@
                                       t-model="state.comentarios"></textarea>
                         </div>
                     </div>
+
+                    <!-- CARD: DETALLE ADICIONAL -->
                     <div class="cc-card">
-                            <h3 class="cc-card-title">
-                                <span class="cc-badge-dot"></span>
-                                <i class="fa fa-cubes"/> Detalle Adicional:
-                            </h3>
+                        <h3 class="cc-card-title" style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span class="cc-badge-dot"></span>
+                            <i class="fa fa-cubes"/> Detalle Adicional:
+                        </h3>
 
                         <div class="odoo-card">
                             <div class="table-responsive">
@@ -221,11 +261,12 @@
                                             <th class="text-end">Cant.</th>
                                             <th class="text-end">SubTotal</th>
                                             <th></th>
+                                            <th></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <t t-if="state.detalleRacks and state.detalleRacks.length">
-                                            <tr t-foreach="state.detalleRacks" t-as="r" t-key="r.id">
+                                            <tr t-foreach="state.detalleRacks" t-as="r" t-key="r.id or r.numero">
                                                 <td><t t-esc="r.rackNombre or ''"/></td>
                                                 <td class="text-end"><t t-esc="r.almacenajeTotalDisplay or 0"/></td>
                                                 <td class="text-end"><t t-esc="r.precioUnitario or 0"/></td>
@@ -239,15 +280,15 @@
                                                 </td>
                                                 <td class="text-end">
                                                     <button class="odoo-btn odoo-btn-block odoo-btn-ghost"
-                                                        t-on-click="() => this.onEliminarDetalleRacks(r)">
-                                                    <i class="fa fa-trash-o"/>
+                                                            t-on-click="() => this.onEliminarDetalleRacks(r)">
+                                                        <i class="fa fa-trash-o"/>
                                                     </button>
                                                 </td>
                                             </tr>
                                         </t>
                                         <t t-else="">
                                             <tr>
-                                                <td colspan="6" class="text-center text-muted">
+                                                <td colspan="7" class="text-center text-muted">
                                                     Sin racks registrados
                                                 </td>
                                             </tr>
@@ -259,15 +300,21 @@
                                     t-on-click="() => this.onEditarDetalleRacks()">
                                 <i class="fa fa-plus"/> Agregar
                             </button>
-
                         </div>
-
                     </div>
+
+                    <!-- CARD: OTROS DATOS -->
                     <div class="cc-card">
-                        <h3 class="cc-card-title">
-                            <span class="cc-badge-dot"></span>
-                            Otros Datos
-                        </h3>
+                        <div class="cc-card-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span class="cc-badge-dot"></span>
+                                <span>Otros Datos</span>
+                            </div>
+                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                <input type="checkbox" t-model="state.imprimirOtrosDatos"/>
+                                <span>Imprimir</span>
+                            </label>
+                        </div>
                         <div class="odoo-field">
                             <label class="odoo-label">Ubicación de la bodega:</label>
                             <textarea class="odoo-textarea"
@@ -277,13 +324,11 @@
                         </div>
                     </div>
 
-
-
                 </div>
 
+                <!-- COLUMNA DERECHA -->
                 <div class="cc-col-right">
                     <div class="cc-card cc-card-croquis">
-
                         <div class="cc-croquis-header">
                             <h3 class="cc-card-title mb-0">
                                 <span class="cc-badge-dot"></span>
@@ -291,13 +336,14 @@
                             </h3>
 
                             <button class="odoo-btn odoo-btn-success"
-                                    t-on-click="onClickDescargarPDF">
+                                t-att-disabled="state.cargando"
+                                t-on-click="onClickDescargarPDF">
                                 <i class="fa fa-file-pdf-o"/> Descargar en PDF
                             </button>
                         </div>
 
                         <div class="cc-croquis-canvas">
-                            <CreacionCroquis 
+                            <CreacionCroquis
                                 anchoBodega="state.anchoBodega"
                                 largoBodega="state.largoBodega"
                                 alturaBodega="state.alturaBodega"
@@ -309,79 +355,78 @@
                                 totalRacks="state.racksOcupados"
                                 pasillosX="state.pasillosX"
                                 pasillosY="state.pasillosY"
-                                anchoPasilloX="state.anchoPasilloX" 
+                                anchoPasilloX="state.anchoPasilloX"
                                 anchoPasilloY="state.anchoPasilloY"
                                 sepParedArr="state.sepParedArr"
                                 sepParedAba="state.sepParedAba"
                                 sepParedIzq="state.sepParedIzq"
                                 sepParedDer="state.sepParedDer"
                                 almacenaje="state.rackSeleccionadoAlmacenaje"
+                                colorRack="state.colorSeleccionado"
+                                tieneEntrada="state.tieneEntrada"
                             />
                         </div>
                     </div>
-                    
-                        <div class="cc-card cc-card-results">
-                            <h3 class="cc-card-title">
-                                <span class="cc-badge-dot cc-badge-accent"></span>
-                                Resultados: <t t-esc="state.bodegaNombre or 'Bodega Actual'"/>
-                            </h3>
 
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Racks en cuadrícula:</span>
-                                <span class="odoo-result-value" t-esc="state.racksBase or 0"/>
-                            </div>
+                    <div class="cc-card cc-card-results">
+                        <h3 class="cc-card-title">
+                            <span class="cc-badge-dot cc-badge-accent"></span>
+                            Resultados: <t t-esc="state.bodegaNombre or 'Bodega Actual'"/>
+                        </h3>
 
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Total Racks bodega (con adicionales):</span>
-                                <span class="odoo-result-value" t-esc="state.racksOcupados or 0"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Costo estimado bodega:</span>
-                                <span class="odoo-result-value" t-esc="state.costoEstimadoDisplay or '$0.00'"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Ancho del pasillo Vertical (M):</span>
-                                <span class="odoo-result-value" t-esc="state.espacioSobranteHor or '0.00'"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Ancho del pasillo Horizontal (M):</span>
-                                <span class="odoo-result-value" t-esc="state.espacioSobranteVer or '0.00'"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Almacenaje bodega (Ton):</span>
-                                <span class="odoo-result-value" t-esc="state.almacenajeToneladaDisplay or '0.000'"/>
-                            </div>
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Racks en cuadrícula:</span>
+                            <span class="odoo-result-value" t-esc="state.racksBase or 0"/>
                         </div>
 
-                        <div class="cc-card cc-card-results mt-3">
-                            <h3 class="cc-card-title">
-                                <span class="cc-badge-dot"></span>
-                                Resumen Total (<t t-esc="totalesGlobales.cantidadBodegas"/> bodega<t t-if="totalesGlobales.cantidadBodegas &gt; 1">s</t>)
-                            </h3>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Total Racks (Todas las bodegas):</span>
-                                <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.racksOcupados"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Costo Total Estimado (USD):</span>
-                                <span class="odoo-result-value fw-bold text-success" t-esc="totalesGlobales.costoEstimadoDisplay"/>
-                            </div>
-
-                            <div class="odoo-result-row">
-                                <span class="odoo-result-label">Almacenaje Total (Ton):</span>
-                                <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.almacenajeToneladaDisplay"/>
-                            </div>
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Total Racks bodega (con adicionales):</span>
+                            <span class="odoo-result-value" t-esc="state.racksOcupados or 0"/>
                         </div>
 
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Costo estimado bodega:</span>
+                            <span class="odoo-result-value" t-esc="state.costoEstimadoDisplay or '$0.00'"/>
+                        </div>
 
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Ancho del pasillo Vertical (M):</span>
+                            <span class="odoo-result-value" t-esc="state.espacioSobranteHor or '0.00'"/>
+                        </div>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Ancho del pasillo Horizontal (M):</span>
+                            <span class="odoo-result-value" t-esc="state.espacioSobranteVer or '0.00'"/>
+                        </div>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Almacenaje bodega (Ton):</span>
+                            <span class="odoo-result-value" t-esc="state.almacenajeToneladaDisplay or '0.000'"/>
+                        </div>
+                    </div>
+
+                    <div class="cc-card cc-card-results mt-3">
+                        <h3 class="cc-card-title">
+                            <span class="cc-badge-dot"></span>
+                            Resumen Total (<t t-esc="totalesGlobales.cantidadBodegas"/> bodega<t t-if="totalesGlobales.cantidadBodegas &gt; 1">s</t>)
+                        </h3>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Total Racks (Todas las bodegas):</span>
+                            <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.racksOcupados"/>
+                        </div>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Costo Total Estimado (USD):</span>
+                            <span class="odoo-result-value fw-bold text-success" t-esc="totalesGlobales.costoEstimadoDisplay"/>
+                        </div>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Almacenaje Total (Ton):</span>
+                            <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.almacenajeToneladaDisplay"/>
+                        </div>
+                    </div>
                 </div>
-
             </div>
         </div>
     </t>

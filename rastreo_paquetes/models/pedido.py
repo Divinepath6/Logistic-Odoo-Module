@@ -358,7 +358,7 @@ class rastreo_paquetes(models.Model):
                 'estado': 'fase_inicial',
             })    
             texto = 'Fase inicial comenzada'
-        if fase == 'produccion':
+        elif fase == 'produccion':
             pedido = self.create({
                 'sale_order_id': cotizacion.id,
                 'cliente_id': cotizacion.partner_id.id,
@@ -504,9 +504,6 @@ class rastreo_paquetes(models.Model):
             'id': pedido.id,
             'nuevo_estado': siguiente_estado
         }
-
-
-
 
     
 

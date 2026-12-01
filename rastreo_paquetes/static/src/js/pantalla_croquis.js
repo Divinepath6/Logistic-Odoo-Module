@@ -1,28 +1,29 @@
 /** @odoo-module **/
 import { registry } from "@web/core/registry";
-import { Component, useState, onWillStart,useRef, onMounted, onPatched  } from "@odoo/owl";
+import { Component, useState, onWillStart, useRef, onMounted, onPatched } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { CreacionCroquis } from "./creacion_croquis";
 import { calcularLayoutCroquis } from "./funcion_calcular_layout";
-import { componente_detalle_racks } from "./componente_detalle_racks"
+import { componente_detalle_racks } from "./componente_detalle_racks";
 import { componente_rack_colores_escoger } from "./componente_rack_colores_escoger";
 import { componente_confimacion_dolar } from "./componente_confimacion_dolar";
 
 export class PantallaCroquis extends Component {
-    static components = { 
-        CreacionCroquis, 
-        componente_detalle_racks , 
+    static components = {
+        CreacionCroquis,
+        componente_detalle_racks,
         componente_rack_colores_escoger,
         componente_confimacion_dolar,
     };
     static template = "rastreo_paquetes.pantalla_croquis";
+
     setup() {
         this.action = useService("action");
         this.orm = useService("orm");
         this.notification = useService("notification");
-        this.dialogService = useService("dialog")
+        this.dialogService = useService("dialog");
         this.state = useState({
             // Valores "Generales"
             pedido: null,
@@ -30,7 +31,7 @@ export class PantallaCroquis extends Component {
             nombre: "",
             guia: "",
             cargando: false,
-            separacion:15,
+            separacion: 15,
             rackTipos: [],
             bodegaIndex: 0,
             bodegas: [],
@@ -38,24 +39,31 @@ export class PantallaCroquis extends Component {
             ubicacion: "",
             bodegaNombre: "",
 
-            enDolares: false, 
+            enDolares: true,
             conIva: true,
-            
+
+            // Opciones de impresión y entrada
+            imprimirMedidas: true,
+            imprimirSeparaciones: true,
+            imprimirOtrosDatos: true,
+            tieneEntrada: false,
+
             // Detalle adicional
             detalleRacks: [],
+
             // Valores "de la bodega"
-                  
             rackSeleccionadomedidas: [],
             rackSeleccionadoIndex: "",
             rackSeleccionadoCosto: 0,
-            alturaBodega: 1, // entero
-            anchoBodega: 0, // metros
-            largoBodega: 0, // metros
+            alturaBodega: 1,
+            anchoBodega: 0,
+            largoBodega: 0,
             comentarios: "",
             racksOcupados: 0,
             rackSeleccionadoAlmacenaje: 0.00,
             racksBase: 0,
-            //orillas
+
+            // Orillas
             sepParedArr: 30,
             sepParedAba: 30,
             sepParedIzq: 30,
@@ -63,46 +71,48 @@ export class PantallaCroquis extends Component {
 
             // Valores "calculables"
             anchoPasilloX: 0,
-            pasillosX: 0, 
-            anchoPasilloY: 0,         
-            pasillosY: 0,  
+            pasillosX: 0,
+            anchoPasilloY: 0,
+            pasillosY: 0,
 
             minimoPasilloX: 50,
-            minimoPasilloY: 50,         
+            minimoPasilloY: 50,
 
-            anchoRack: 0,     // mm
-            largoRack: 0,  // mm
+            anchoRack: 0,
+            largoRack: 0,
             costoEstimado: 0.0,
             almacenajeTonelada: 0.0,
-            porAncho: 0,      
-            porLargo: 0, 
-            
-            // el color del rack:
+            porAncho: 0,
+            porLargo: 0,
+
+            // Color del rack (gris por defecto)
             colorSeleccionado: "#cccccc",
             colorSeleccionadoId: false,
             colorSeleccionadoClave: "",
 
             costoEstimadoTotal: 0.0,
             espacioSobranteVer: 0,
-            espacioSobranteHor: 0, 
-            costoEstimadoDisplay: "$0.00",  
+            espacioSobranteHor: 0,
+            costoEstimadoDisplay: "$0.00",
             almacenajeToneladaDisplay: "0.000",
         });
-           this.rackSelect = useRef("rackSelect");
 
-            const syncRackSelect = () => {
-                const el = this.rackSelect.el;
-                if (!el) return;
-                const target = this.state.rackSeleccionadoIndex == null
-                    ? ""
-                    : String(this.state.rackSeleccionadoIndex);
-                if (el.value !== target) {
-                    el.value = target;
-                }
-            };
+        this.rackSelect = useRef("rackSelect");
 
-            onMounted(syncRackSelect);
-            onPatched(syncRackSelect);
+        const syncRackSelect = () => {
+            const el = this.rackSelect.el;
+            if (!el) return;
+            const target = this.state.rackSeleccionadoIndex == null
+                ? ""
+                : String(this.state.rackSeleccionadoIndex);
+            if (el.value !== target) {
+                el.value = target;
+            }
+        };
+
+        onMounted(syncRackSelect);
+        onPatched(syncRackSelect);
+
         onWillStart(async () => {
             if (this.props.action && this.props.action.params) {
                 const pedidoId = this.props.action.params.pedido_id || null;
@@ -117,37 +127,37 @@ export class PantallaCroquis extends Component {
         });
         this.searchTimeout = null;
     }
-    //hechos para cargar y guardar en la lista de bodegas[] hechos para cargar y guardar en la lista de bodegas[]
-   cargarBodega(index){
+
+    cargarBodega(index) {
         const bodega = this.state.bodegas[index];
-        if (!bodega) return; 
-        
-        this.state.minimoPasilloX = bodega.minimoPasilloX;
-        this.state.minimoPasilloY = bodega.minimoPasilloY;        
+        if (!bodega) return;
+
+        this.state.minimoPasilloX = bodega.minimoPasilloX ?? 50;
+        this.state.minimoPasilloY = bodega.minimoPasilloY ?? 50;
         this.state.bodegaNombre = bodega.bodegaNombre;
-        this.state.bodegaIndex = index;    
-        
+        this.state.bodegaIndex = index;
+
         this.state.rackSeleccionadoIndex = bodega.rackSeleccionadoIndex !== undefined ? bodega.rackSeleccionadoIndex : "";
-        
+
         const idx = parseInt(this.state.rackSeleccionadoIndex, 10);
         const rack = !isNaN(idx) ? this.state.rackTipos[idx] : null;
-        
+
         if (rack) {
-            this.state.rackSeleccionadoCosto = rack[2];
             this.state.rackSeleccionadoAlmacenaje = rack[3];
         } else {
-            this.state.rackSeleccionadoCosto = bodega.rackSeleccionadoCosto || 0;
             this.state.rackSeleccionadoAlmacenaje = 0;
-            this.state.rackSeleccionadoIndex = ""; 
+            this.state.rackSeleccionadoIndex = "";
         }
+        this.state.rackSeleccionadoCosto = bodega.rackSeleccionadoCosto || 0;
 
         this.state.colorSeleccionadoId = bodega.colorId || false;
         this.state.colorSeleccionado = bodega.colorHex || "#cccccc";
         this.state.colorSeleccionadoClave = bodega.colorClave || "";
 
-        this.state.racksBase = bodega.racksBase;
-        this.state.costoEstimado = bodega.costoEstimado;
-        this.state.almacenajeTonelada = bodega.almacenajeTonelada;
+        this.state.tieneEntrada = Boolean(bodega.tieneEntrada);
+        this.state.racksBase = bodega.racksBase || 0;
+        this.state.costoEstimado = bodega.costoEstimado || 0;
+        this.state.almacenajeTonelada = bodega.almacenajeTonelada || 0;
 
         this.state.alturaBodega = bodega.alturaBodega;
         this.state.anchoBodega = bodega.anchoBodega;
@@ -158,131 +168,142 @@ export class PantallaCroquis extends Component {
         this.state.sepParedAba = bodega.sepParedAba;
         this.state.sepParedIzq = bodega.sepParedIzq;
         this.state.sepParedDer = bodega.sepParedDer;
-        this.state.racksOcupados = bodega.racksOcupados;
-        
-        if (rack) {
-            this.calcularRacks();
+        this.state.racksOcupados = bodega.racksOcupados || 0;
+
+        if (rack && Number(this.state.anchoBodega) > 0 && Number(this.state.largoBodega) > 0 && Number(this.state.rackSeleccionadoCosto) > 0) {
+            this.calcularRacks(false);
+        } else {
+            // Limpiar indicadores visuales si la bodega aún no tiene cálculo válido
+            this.state.porAncho = 0;
+            this.state.porLargo = 0;
+            this.state.anchoRack = 0;
+            this.state.largoRack = 0;
+            this.state.espacioSobranteHor = "0.00";
+            this.state.espacioSobranteVer = "0.00";
+            this.state.costoEstimadoDisplay = `$${Number(this.state.costoEstimado || 0).toFixed(2)}`;
+            this.state.almacenajeToneladaDisplay = Number(this.state.almacenajeTonelada || 0).toFixed(3);
         }
     }
 
-    crearBodegaLista(){
+    crearBodegaLista() {
         this.guardarBodegaActual();
         const numero = (this.state.bodegas.length + 1);
         this.state.bodegas.push({
             minimoPasilloX: 50,
-            minimoPasilloY: 50, 
-            bodegaNombre: "bodega " + numero,
-            rackSeleccionadoIndex: "", 
+            minimoPasilloY: 50,
+            bodegaNombre: "Bodega " + numero,
+            rackSeleccionadoIndex: "",
             rackSeleccionadoCosto: 0,
             racksOcupados: 0,
-            alturaBodega: 1, 
+            racksBase: 0,
+            costoEstimado: 0,
+            almacenajeTonelada: 0,
+            alturaBodega: 1,
             anchoBodega: 0,
-            largoBodega: 0, 
+            largoBodega: 0,
             comentarios: "",
             sepParedArr: 30,
             sepParedAba: 30,
             sepParedIzq: 30,
             sepParedDer: 30,
+            tieneEntrada: false,
             detalleRacks: [],
             colorId: false,
             colorHex: "#cccccc",
             colorClave: "",
         });
         this.state.detalleRacks = [];
-        this.state.bodegaIndex = this.state.bodegas.length - 1; 
-        
+        this.state.bodegaIndex = this.state.bodegas.length - 1;
+
         this.cargarBodega(this.state.bodegaIndex);
     }
-    
-    guardarBodegaActual(){
+
+    guardarBodegaActual() {
+        if (!this.state.bodegas.length) return;
         const idx = parseInt(this.state.rackSeleccionadoIndex, 10);
         const rackData = this.state.rackTipos[idx];
-        const bodega ={ 
-            minimoPasilloX : this.state.minimoPasilloX,
-            minimoPasilloY : this.state.minimoPasilloY,     
+        const bodega = {
+            minimoPasilloX: this.state.minimoPasilloX,
+            minimoPasilloY: this.state.minimoPasilloY,
             bodegaNombre: this.state.bodegaNombre,
             rackSeleccionadoIndex: this.state.rackSeleccionadoIndex,
-            rackId: rackData ? rackData[4] : false, 
+            rackId: rackData ? rackData[4] : false,
             rackSeleccionadoCosto: this.state.rackSeleccionadoCosto,
-            alturaBodega: this.state.alturaBodega, 
-            anchoBodega: this.state.anchoBodega, 
-            largoBodega: this.state.largoBodega, 
+            alturaBodega: this.state.alturaBodega,
+            anchoBodega: this.state.anchoBodega,
+            largoBodega: this.state.largoBodega,
             comentarios: this.state.comentarios,
             sepParedArr: this.state.sepParedArr,
             sepParedAba: this.state.sepParedAba,
             sepParedIzq: this.state.sepParedIzq,
             sepParedDer: this.state.sepParedDer,
+            tieneEntrada: Boolean(this.state.tieneEntrada),
             racksOcupados: this.state.racksOcupados,
             detalleRacks: this.state.detalleRacks,
             colorId: this.state.colorSeleccionadoId,
-            colorHex: this.state.colorSeleccionado,
+            colorHex: this.state.colorSeleccionado || "#cccccc",
             colorClave: this.state.colorSeleccionadoClave,
-
             racksBase: this.state.racksBase,
             costoEstimado: this.state.costoEstimado,
             almacenajeTonelada: this.state.almacenajeTonelada,
-        }
+        };
         this.state.bodegas[this.state.bodegaIndex] = bodega;
     }
-    buscarRackPorId(id){
-        if(!id || id === 0){
+
+    buscarRackPorId(id) {
+        if (!id || id === 0) {
             return "";
         }
         const racks = this.state.rackTipos;
-        for(let i = 0; i<racks.length; i++){
-            const rackData = racks[i];   
+        for (let i = 0; i < racks.length; i++) {
+            const rackData = racks[i];
             const rackId = rackData ? rackData[4] : false;
-            if(rackId == id){
+            if (rackId == id) {
                 return i;
             }
         }
-        return ""; 
+        return "";
     }
- //hechos para cargar y guardar en la lista de bodegas[] hechos para cargar y guardar en la lista de bodegas[]
 
-     async cargarBodegaDB(){
+    async cargarBodegaDB() {
         try {
             const resultado = await this.orm.call(
                 "rastreo.bodega_cliente",
                 "obtener_bodega",
                 [this.state.pedidoId]
             );
-            if(resultado.success){
+            if (resultado.success) {
                 this.state.ubicacion = resultado.data.ubicacion;
-                const bodegas = resultado.data.bodegas
-                this.state.bodegas = bodegas.map( b => {
+                const bodegas = resultado.data.bodegas;
+                this.state.bodegas = bodegas.map(b => {
                     return {
-                        minimoPasilloX: 50,
-                        minimoPasilloY: 50, 
+                        minimoPasilloX: b.minimo_pasillo_x ?? 50,
+                        minimoPasilloY: b.minimo_pasillo_y ?? 50,
                         bodegaNombre: b.nombre,
                         rackSeleccionadoIndex: this.buscarRackPorId(b.rack_id),
                         rackId: b.rack_id,
-                        rackSeleccionadoCosto:b.costoRack,
-                        alturaBodega:b.niveles,
-                        anchoBodega:b.ancho,
+                        rackSeleccionadoCosto: b.costoRack,
+                        alturaBodega: b.niveles,
+                        anchoBodega: b.ancho,
                         largoBodega: b.largo,
                         comentarios: b.descripcion,
-                        sepParedArr: b.separacion_arriba,    
-                        sepParedAba: b.separacion_abajo, 
+                        sepParedArr: b.separacion_arriba,
+                        sepParedAba: b.separacion_abajo,
                         sepParedIzq: b.separacion_izquierda,
                         sepParedDer: b.separacion_derecha,
+                        tieneEntrada: Boolean(b.entrada ?? b.tiene_entrada),
                         racksOcupados: b.racks_ocupados,
-
-            
                         colorId: b.color_id || false,
                         colorHex: b.color_hex || "#cccccc",
                         colorClave: b.color_clave || "",
-
-                        detalleRacks: b.detalle_racks.map((a,i) =>{
-                            const costoTotal =  a.racks_ocupados * a.costo_rack;
-                            const almacenajeTotal = ((a.almacenaje / 1000) * a.racks_ocupados); 
-                            return{
-                                numero: i+1,
-                                
+                        detalleRacks: b.detalle_racks.map((a, i) => {
+                            const costoTotal = a.racks_ocupados * a.costo_rack;
+                            const almacenajeTotal = ((a.almacenaje / 1000) * a.racks_ocupados);
+                            return {
+                                numero: i + 1,
                                 colorId: a.color_id,
                                 colorHex: a.color_hex,
                                 colorClave: a.color_clave,
-
                                 rackClave: a.rack_clave,
                                 rackNombre: a.rack_nombre,
                                 rackId: a.rack_id,
@@ -294,151 +315,125 @@ export class PantallaCroquis extends Component {
                                 almacenajeTotal: almacenajeTotal,
                                 almacenajeTotalDisplay: almacenajeTotal.toFixed(3),
                                 costoTotalDisplay: costoTotal.toFixed(2),
-                            }
-                            }) 
-                    }
+                            };
+                        })
+                    };
                 });
-                if (this.state.bodegas.length === 0) {
-                        this.state.bodegas.push({
-                            minimoPasilloX: 50,
-                            minimoPasilloY: 50, 
-                            bodegaNombre: "Bodega 1",
-                            rackSeleccionadoIndex: "",
-                            rackSeleccionadoCosto: 0,
-                            alturaBodega: 1, 
-                            anchoBodega:0 ,
-                            largoBodega: 0, 
-                            comentarios: "",
-                            sepParedArr: 30,
-                            sepParedAba: 30,
-                            sepParedIzq: 30,
-                            sepParedDer: 30,
-                            racksOcupados: 0,
-                            detalleRacks: [],
-                            colorId: false,
-                            colorHex: "#cccccc",
-                            colorClave: "",
-                        });
-                        this.state.bodegaIndex = 0; 
-                    }
-                    this.cargarBodega(0);
-            }else{
-                if (this.state.bodegas.length === 0) {
-                        this.state.bodegas.push({
-                            minimoPasilloX: 50,
-                            minimoPasilloY: 50, 
-                            bodegaNombre: "Bodega 1",
-                            rackSeleccionadoIndex: "",
-                            rackSeleccionadoCosto: 0,
-                            alturaBodega: 1, 
-                            anchoBodega:0 ,
-                            largoBodega: 0, 
-                            comentarios: "",
-                            sepParedArr: 30,
-                            sepParedAba: 30,
-                            sepParedIzq: 30,
-                            sepParedDer: 30,
-                            racksOcupados: 0,
-                            detalleRacks: [],
-                            colorId: false,
-                            colorHex: "#cccccc",
-                            colorClave: "",
-                        });
-                        this.state.bodegaIndex = 0; 
-                    }
-                    this.cargarBodega(0);
             }
+
+            if (this.state.bodegas.length === 0) {
+                this.state.bodegas.push({
+                    minimoPasilloX: 50,
+                    minimoPasilloY: 50,
+                    bodegaNombre: "Bodega 1",
+                    rackSeleccionadoIndex: "",
+                    rackSeleccionadoCosto: 0,
+                    alturaBodega: 1,
+                    anchoBodega: 0,
+                    largoBodega: 0,
+                    comentarios: "",
+                    sepParedArr: 30,
+                    sepParedAba: 30,
+                    sepParedIzq: 30,
+                    sepParedDer: 30,
+                    tieneEntrada: false,
+                    racksOcupados: 0,
+                    racksBase: 0,
+                    costoEstimado: 0,
+                    almacenajeTonelada: 0,
+                    detalleRacks: [],
+                    colorId: false,
+                    colorHex: "#cccccc",
+                    colorClave: "",
+                });
+                this.state.bodegaIndex = 0;
+            }
+            this.cargarBodega(0);
         } finally {
             this.state.cargando = false;
         }
     }
 
     eliminarBodega(index, ev) {
-        if (ev) ev.stopPropagation(); 
-
+        if (ev) ev.stopPropagation();
         if (this.state.bodegas.length <= 1) {
             this.notification.add("Debe haber al menos una bodega", { type: "warning" });
             return;
-        } 
+        }
         this.state.bodegas.splice(index, 1);
-
         if (this.state.bodegaIndex >= this.state.bodegas.length) {
             this.state.bodegaIndex = this.state.bodegas.length - 1;
         }
         this.cargarBodega(this.state.bodegaIndex);
     }
 
-   async cargarRacks(){
-         try {
+    async cargarRacks() {
+        try {
             const resultado = await this.orm.call(
                 "rastreo.rack_detalle",
                 "listar_racks",
             );
-            if(resultado.success){
+            if (resultado.success) {
                 this.state.rackTipos = resultado.data.map((r) => {
-                return [r.nombre, r.medidas, r.precio_unitario, (r.almacenaje/1000), r.id];
+                    return [r.nombre, r.medidas, r.precio_unitario, (r.almacenaje / 1000), r.id];
                 });
-            }else{
-               this.state.rackTipos = []
+            } else {
+                this.state.rackTipos = [];
             }
         } finally {
             this.state.cargando = false;
         }
     }
 
-    async onClickCambiarEstado(){
-        this.dialogService.add(componente_confimacion_dolar, {
-        confirm: async (costoDolar) => {
-            this.guardarBodegaActual();
-            const r1 = await this.onClickGuardar(true);
-            if (r1.success === false) {
-                this.notification.add("Ha habido un error al guardar", { type: "warning" });
-                return;
-            }
-        
-                
-                await this.cambiarEstado(costoDolar);
+    async onClickCambiarEstado() {
+        this.dialogService.add(ConfirmationDialog, {
+            confirm: async () => {
+                this.guardarBodegaActual();
+                const r1 = await this.onClickGuardar(true);
+                if (!r1 || r1.success === false || r1.id === 0) {
+                    if (!r1?.validationError) {
+                        this.notification.add("Ha habido un error al guardar", { type: "warning" });
+                    }
+                    return;
+                }
+                await this.cambiarEstado();
                 await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
             },
         });
-       
     }
 
     async onClickRegresar() {
         this.guardarBodegaActual();
-        this.onClickGuardar();
+        await this.onClickGuardar(false);
         await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
     }
-    async guardarDetalle(){
-        const pedidoId = this.state.pedidoId
+
+    async guardarDetalle() {
+        const pedidoId = this.state.pedidoId;
         try {
-            const resultado = await this.orm.call(
+            return await this.orm.call(
                 "rastreo.pedido",
                 "guardar_detalle_cotizacion",
                 [pedidoId]
             );
-            return resultado
-        } catch(e){
-                this.notification.add(
-                    e?.message || "Error al guardar detalle",
-                    { type: "danger" }
-                );
-                return { success: false };
+        } catch (e) {
+            this.notification.add(
+                e?.message || "Error al guardar detalle",
+                { type: "danger" }
+            );
+            return { success: false };
         }
     }
-    async cambiarEstado(costoDolar){
-        const pedidoId = this.state.pedidoId
+
+    async cambiarEstado() {
+        const pedidoId = this.state.pedidoId;
         try {
             const resultado = await this.orm.call(
                 "rastreo.pedido",
                 "cambiar_estado_inicial",
-                [
-                    pedidoId,
-                    costoDolar
-                ]
+                [pedidoId, 1.0]
             );
             this.state.pedido = resultado.data ?? resultado;
-
         } finally {
             this.state.cargando = false;
         }
@@ -450,11 +445,14 @@ export class PantallaCroquis extends Component {
 
         if (isNaN(idx)) {
             this.state.racksOcupados = 0;
+            this.state.racksBase = 0;
             this.state.costoEstimado = 0;
             this.state.costoEstimadoDisplay = "$0.00";
             this.state.rackSeleccionadoAlmacenaje = 0;
             this.state.rackSeleccionadoCosto = 0;
-            this.guardarBodegaActual();   
+            this.state.porAncho = 0;
+            this.state.porLargo = 0;
+            this.guardarBodegaActual();
             return;
         }
 
@@ -464,10 +462,12 @@ export class PantallaCroquis extends Component {
 
         this.calcularRacks();
     }
-    onClickCrearBodega(){
+
+    onClickCrearBodega() {
         this.guardarBodegaActual();
         this.crearBodegaLista();
     }
+
     onclickCambiarBodega(bodegaIndex) {
         const newIndex = parseInt(bodegaIndex, 10);
         if (isNaN(newIndex)) return;
@@ -476,21 +476,18 @@ export class PantallaCroquis extends Component {
         this.guardarBodegaActual();
         this.cargarBodega(newIndex);
     }
-    async autoGuardado(){
-        await onClickGuardar;
-    }
 
-
-    onCalcular(){
+    onCalcular() {
         if (this.searchTimeout) {
             clearTimeout(this.searchTimeout);
         }
         this.searchTimeout = setTimeout(() => {
             this.calcularRacks();
-        }, 500);
+        }, 300);
     }
 
-    async onEditarDetalleRacks(r) {     
+    async onEditarDetalleRacks(r) {
+        const esNuevo = !r;
         const fila = r || {
             numero: this.state.detalleRacks.length + 1,
             rack_nombre: '',
@@ -498,35 +495,32 @@ export class PantallaCroquis extends Component {
             rack_id: false,
             costo_rack: 0,
             cantidad_racks: 1,
-            total:0,
-            almacenaje:0,
+            total: 0,
+            almacenaje: 0,
             almacenajeTotal: 0,
             colorId: false,
             colorHex: "",
             colorClave: "",
-
         };
         fila.pedidoId = this.state.pedidoId;
-        this.dialogService.add(componente_detalle_racks,  {
-                title: fila.numero === 0 ? _t("Nuevo Rack") : _t("Editar Rack"),
-                objeto: fila,
-                confirm: async (rEditado) => {
-                    this.state.cambioRacks = true;
-                    this.state.detalleRacks[rEditado.numero - 1] = rEditado;
-                    this.state.detalleRacks = [...this.state.detalleRacks];
-                    this.calcularRacks();
-                },
-                cancel: () => {
-                }
+        this.dialogService.add(componente_detalle_racks, {
+            title: esNuevo ? _t("Nuevo Rack") : _t("Editar Rack"),
+            objeto: fila,
+            confirm: async (rEditado) => {
+                this.state.cambioRacks = true;
+                this.state.detalleRacks[rEditado.numero - 1] = rEditado;
+                this.state.detalleRacks = [...this.state.detalleRacks];
+                this.calcularRacks();
+            },
+            cancel: () => {}
         });
     }
-    onEliminarDetalleRacks(r){
-        this.state.detalleRacks = this.state.detalleRacks.filter(fila => fila !== r);
 
+    onEliminarDetalleRacks(r) {
+        this.state.detalleRacks = this.state.detalleRacks.filter(fila => fila !== r);
         this.state.detalleRacks.forEach((fila, index) => {
             fila.numero = index + 1;
         });
-
         this.state.detalleRacks = [...this.state.detalleRacks];
         this.calcularRacks();
     }
@@ -543,72 +537,80 @@ export class PantallaCroquis extends Component {
         });
     }
 
-    calcularRacks() {
-        this.guardarBodegaActual()
+    calcularRacks(notificar = true) {
+        this.guardarBodegaActual();
         const idx = parseInt(this.state.rackSeleccionadoIndex, 10);
-        if (isNaN(idx)) {
-            this.notification.add("Primero selecciona un rack", { type: "warning" });
+        if (isNaN(idx) || !this.state.rackTipos[idx]) {
+            if (notificar) {
+                this.notification.add("Primero selecciona un rack", { type: "warning" });
+            }
             return;
         }
 
-        const separacionParedArr = this.state.sepParedArr / 100;
-        const separacionParedAba = this.state.sepParedAba / 100;
-        const separacionParedIzq = this.state.sepParedIzq / 100;
-        const separacionParedDer = this.state.sepParedDer / 100;
-    
-        const separacionRack  = .15; 
-        const minimoPasilloX = Number(this.state.minimoPasilloX) / 100 || 0; 
-        const minimoPasilloY = Number(this.state.minimoPasilloY) / 100 || 0; 
-        const anchoBodega  = Number(this.state.anchoBodega) || 0;
-        const largoBodega  = Number(this.state.largoBodega) || 0;
-        const altoBodega   = Number(this.state.alturaBodega) || 1;
-        const costo        = Number(this.state.rackSeleccionadoCosto) || 0;
-        const [, medidas]  = this.state.rackTipos[idx];
+        const separacionParedArr = (Number(this.state.sepParedArr) || 0) / 100;
+        const separacionParedAba = (Number(this.state.sepParedAba) || 0) / 100;
+        const separacionParedIzq = (Number(this.state.sepParedIzq) || 0) / 100;
+        const separacionParedDer = (Number(this.state.sepParedDer) || 0) / 100;
+
+        const separacionRack = 0.15;
+        const minimoPasilloX = Number(this.state.minimoPasilloX) / 100 || 0;
+        const minimoPasilloY = Number(this.state.minimoPasilloY) / 100 || 0;
+        const anchoBodega    = Number(this.state.anchoBodega) || 0;
+        const largoBodega    = Number(this.state.largoBodega) || 0;
+        const altoBodega     = Math.max(1, Number(this.state.alturaBodega) || 1);
+        const costo          = Number(this.state.rackSeleccionadoCosto) || 0;
+        const [, medidas]    = this.state.rackTipos[idx];
         const [anchoRackmm, largoRackmm] = medidas;
 
         if (!anchoBodega || !largoBodega) {
-            this.notification.add("Ingresa ancho y largo de la bodega", { type: "warning" });
+            if (notificar) {
+                this.notification.add("Ingresa ancho y largo de la bodega", { type: "warning" });
+            }
             return;
         }
         if (!costo) {
-            this.notification.add("Ingresa un costo", { type: "warning" });
+            if (notificar) {
+                this.notification.add("Ingresa un costo", { type: "warning" });
+            }
             return;
         }
 
+        const anchoRackM = anchoRackmm / 1000;
+        const largoRackM = largoRackmm / 1000;
 
-        // convercion de mm a m  convercion de mm a m
-        const anchoRackM = anchoRackmm / 1000; 
-        const largoRackM  = largoRackmm / 1000; 
+        const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack)) + separacionRack;
+        const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + separacionRack;
 
-        const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack))+ .16 ;
-        const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + .16  ;
+        const porAncho = Math.max(0, Math.floor(racksMathHor));
+        const porLargo = Math.max(0, Math.floor(racksMathVer));
 
-        const porAncho = Math.max(0, Math.floor( racksMathHor ));
-        const porLargo = Math.max(0, Math.floor( racksMathVer ));
-        
-      
         if (porAncho === 0 || porLargo === 0) {
-            this.notification.add(
-                "Con estas dimensiones y pasillos no cabe ningún rack.",
-                { type: "warning" }
-            );
+            if (notificar) {
+                this.notification.add(
+                    "Con estas dimensiones y pasillos no cabe ningún rack.",
+                    { type: "warning" }
+                );
+            }
             return;
         }
 
-
-        let espacioSobranteHor = (anchoBodega - (separacionParedIzq + separacionParedDer) - ((anchoRackM + separacionRack) * (porAncho))) + separacionRack ;
-        if(espacioSobranteHor < 0){ espacioSobranteHor = 0.00}
+        let espacioSobranteHor = (anchoBodega - (separacionParedIzq + separacionParedDer) - ((anchoRackM + separacionRack) * porAncho)) + separacionRack;
+        if (espacioSobranteHor < 0) { espacioSobranteHor = 0.00; }
         this.state.anchoPasilloY = espacioSobranteHor;
-        this.state.espacioSobranteHor = (espacioSobranteHor).toFixed(2);
+        this.state.espacioSobranteHor = espacioSobranteHor.toFixed(2);
 
-        let espacioSobranteVer = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM  + separacionRack) * porLargo)) + separacionRack ;
-        if(espacioSobranteVer < 0){ espacioSobranteVer = 0.00}
+        let espacioSobranteVer = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + separacionRack;
+        if (espacioSobranteVer < 0) { espacioSobranteVer = 0.00; }
         this.state.anchoPasilloX = espacioSobranteVer;
-        this.state.espacioSobranteVer = (espacioSobranteVer).toFixed(2);
+        this.state.espacioSobranteVer = espacioSobranteVer.toFixed(2);
 
-        
+        // Descontar los 2 racks de la entrada multiplicados por el número de niveles
+        const racksEntradaPorNivel = this.state.tieneEntrada
+            ? (porAncho >= 2 ? 2 : 1)
+            : 0;
+        const racksEntradaTotal = racksEntradaPorNivel * altoBodega;
+        const racksBase = Math.max(0, (porAncho * porLargo * altoBodega) - racksEntradaTotal);
 
-        const racksBase = porAncho * porLargo * altoBodega;
         let racksOcupadosTotal = racksBase;
         let costoEstimadoTotal = costo * racksBase;
         let almacenajeTotal = racksBase * Number(this.state.rackSeleccionadoAlmacenaje);
@@ -626,196 +628,255 @@ export class PantallaCroquis extends Component {
         this.state.almacenajeTonelada = almacenajeTotal;
         this.state.costoEstimadoDisplay = `$${costoEstimadoTotal.toFixed(2)}`;
         this.state.almacenajeToneladaDisplay = almacenajeTotal.toFixed(3);
-        
-        this.state.anchoRack = anchoRackM; // m
-        this.state.largoRack = largoRackM; // m
+
+        this.state.anchoRack = anchoRackM;
+        this.state.largoRack = largoRackM;
         this.state.porAncho  = porAncho;
         this.state.porLargo  = porLargo;
 
         this.guardarBodegaActual();
 
-        this.notification.add(
-            `Cálculo actualizado: ${this.state.costoEstimadoDisplay} (${this.state.racksOcupados} racks)`,
-            { type: "success" }
-        );
-
+        if (notificar) {
+            this.notification.add(
+                `Cálculo actualizado: ${this.state.costoEstimadoDisplay} (${this.state.racksOcupados} racks)`,
+                { type: "success" }
+            );
+        }
     }
 
-
-    async onClickGuardar(cotizacion = false) {
-        if (typeof cotizacion !== 'boolean') cotizacion = false;
-        
+    validarBodegasParaConfirmar() {
         this.guardarBodegaActual();
-        let altoBodega  = Number(this.state.alturaBodega) || 1;
 
-        if(altoBodega < 1){
-            altoBodega = 1;
+        if (!this.state.bodegas || this.state.bodegas.length === 0) {
+            this.notification.add("Debe haber al menos una bodega registrada.", { type: "warning" });
+            return false;
         }
-        
-        const bodegas = this.state.bodegas.map((b, i) => { 
+
+        for (let i = 0; i < this.state.bodegas.length; i++) {
+            const b = this.state.bodegas[i];
+            const nombreBodega = (b.bodegaNombre || "").trim() || `Bodega ${i + 1}`;
+            const faltantes = [];
+
+            const ancho = Number(b.anchoBodega) || 0;
+            const largo = Number(b.largoBodega) || 0;
+            const costo = Number(b.rackSeleccionadoCosto) || 0;
+
+            const idx = parseInt(b.rackSeleccionadoIndex, 10);
+            const rackData = !isNaN(idx) ? this.state.rackTipos[idx] : null;
+            const tieneRack = Boolean(rackData && rackData[4]);
+            const tieneColor = Boolean(b.colorId && b.colorHex);
+
+            if (ancho <= 0) faltantes.push("Ancho");
+            if (largo <= 0) faltantes.push("Largo");
+            if (!tieneRack) faltantes.push("Rack");
+            if (!tieneColor) faltantes.push("Color de rack");
+            if (costo <= 0) faltantes.push("Costo");
+
+            if (faltantes.length > 0) {
+                if (this.state.bodegaIndex !== i) {
+                    this.cargarBodega(i);
+                }
+                this.notification.add(
+                    `No se puede confirmar. En "${nombreBodega}" falta completar: ${faltantes.join(", ")}.`,
+                    { type: "warning" }
+                );
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    async onClickGuardar(confimacioncotizacion = false) {
+        if (typeof confimacioncotizacion !== 'boolean') confimacioncotizacion = false;
+
+        this.guardarBodegaActual();
+
+        // Validación obligatoria de todas las bodegas al confirmar o guardar en cotización
+        if (confimacioncotizacion && !this.validarBodegasParaConfirmar()) {
+            return { success: false, validationError: true };
+        }
+
+        const bodegas = this.state.bodegas.map((b, i) => {
             const idx = parseInt(b.rackSeleccionadoIndex, 10);
             const rackData = this.state.rackTipos[idx];
             const rackId = rackData ? rackData[4] : false;
-            return{
-                descripcion:  b.comentarios,
+            return {
+                descripcion: b.comentarios,
                 nombre: b.bodegaNombre,
                 numero_bodega: i + 1,
-                ancho:        Number(b.anchoBodega) || 0,
-                largo:        Number(b.largoBodega) || 0,
-                niveles:      Math.max(1, Math.round(Number(b.alturaBodega) || 1)),
-                rack_id:      rackId,
-                costoRack:    Number(b.rackSeleccionadoCosto) || 0,
-                separacion_arriba :     Number(b.sepParedArr),
-                separacion_abajo :      Number(b.sepParedAba),
-                separacion_izquierda :  Number(b.sepParedIzq),
-                separacion_derecha :    Number(b.sepParedDer),
-                racks_ocupados:         Number(b.racksOcupados),
-                color_id:     b.colorId || false,
-                detalle_adicional: b.detalleRacks.map((b, i) => { 
-                    return{
-                        numero: i+1,
-                        color_id: b.colorId,
-                        producto_id: b.productoId,
-                        costo_rack: b.precioUnitario,
-                        almacenaje_rack: b.almacenaje * 1000, 
-                        racks_ocupados: b.cantidadRacks,
-                        rack_id: b.rackId,}})
-                    }
-        }); 
-        
+                ancho: Number(b.anchoBodega) || 0,
+                largo: Number(b.largoBodega) || 0,
+                niveles: Math.max(1, Math.round(Number(b.alturaBodega) || 1)),
+                rack_id: rackId,
+                costoRack: Number(b.rackSeleccionadoCosto) || 0,
+                separacion_arriba: Number(b.sepParedArr),
+                separacion_abajo: Number(b.sepParedAba),
+                separacion_izquierda: Number(b.sepParedIzq),
+                separacion_derecha: Number(b.sepParedDer),
+                racks_ocupados: Number(b.racksOcupados),
+                entrada: Boolean(b.tieneEntrada),
+                color_id: b.colorId || false,
+                detalle_adicional: b.detalleRacks.map((d, j) => {
+                    return {
+                        numero: j + 1,
+                        color_id: d.colorId,
+                        producto_id: d.productoId,
+                        costo_rack: d.precioUnitario,
+                        almacenaje_rack: d.almacenaje * 1000,
+                        racks_ocupados: d.cantidadRacks,
+                        rack_id: d.rackId,
+                    };
+                })
+            };
+        });
 
         const r = await this.orm.call(
-            "rastreo.bodega_cliente", 
+            "rastreo.bodega_cliente",
             "guardar_bodega",
             [
-                this.state.pedidoId, 
-                this.state.ubicacion, 
+                this.state.pedidoId,
+                this.state.ubicacion,
                 bodegas,
-                cotizacion,
-                this.state.enDolares, 
+                confimacioncotizacion,
+                this.state.enDolares,
                 this.state.conIva,
             ]
         );
-        if(r.id != 0){
-            this.notification.add( `Guardado exitoso `, { type: "success" });
+        if (r && r.id != 0) {
+            this.notification.add(`Guardado exitoso`, { type: "success" });
             return r;
-        }else{
+        } else {
             return r;
         }
     }
 
-    
-    
-    async onGuardarCotizacion(){
-                this.dialogService.add(ConfirmationDialog, {
+    async onGuardarCotizacion() {
+        this.dialogService.add(ConfirmationDialog, {
             title: _t("¿Estás seguro?"),
             body: _t("Esto guardara la propuesta en el modulo de cotizaciones"),
             confirm: async () => {
-                await this.onClickGuardar(true)
+                await this.onClickGuardar(true);
             },
-            cancel: () => {
-                return;
-            },
+            cancel: () => {},
         });
     }
 
-    // Descargar PDF ¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿
     async onClickDescargarPDF() {
+        if (this.state.cargando) return;
+
         for (let i = 0; i < this.state.bodegas.length; i++) {
             const b = this.state.bodegas[i];
             if (!Number(b.anchoBodega) || !Number(b.largoBodega) || !Number(b.rackSeleccionadoCosto)) {
                 this.notification.add(`${b.bodegaNombre}: faltan datos`, { type: "warning" });
                 return;
-            }else{
-                this.guardarBodegaActual()
             }
         }
 
-        this.guardarBodegaActual();
-        await this.onClickGuardar();
-     
-        const { bodegas, costoEstimadoTotal } = this.convertirBodegasLista();
-    
+        this.state.cargando = true;
+        try {
+            this.guardarBodegaActual();
+            await this.onClickGuardar(false);
 
-        const today = new Date();
-        const dd = String(today.getDate()).padStart(2, '0');
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const yyyy = today.getFullYear();
-        const formattedToday = `${dd}/${mm}/${yyyy}`;
+            const { bodegas, costoEstimadoTotal } = this.convertirBodegasLista();
 
-        const datos = {
-            bodegas: bodegas,                    
-            costoEstimadoTotal: costoEstimadoTotal,
-            ubicacion: this.state.ubicacion,
-            clienteNombre: this.state.clienteNombre || '',
-            fecha: formattedToday,
-        };
-        this.notification.add("Generando PDF, por favor espere...", { type: "info" });
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const yyyy = today.getFullYear();
+            const formattedToday = `${dd}/${mm}/${yyyy}`;
 
-        const result = await this.orm.call(
-            "rastreo.bodega_cliente",
-            "generar_pdf_croquis",
-            [datos]
-        );
+            const datos = {
+                bodegas: bodegas,
+                costoEstimadoTotal: costoEstimadoTotal,
+                ubicacion: this.state.ubicacion,
+                clienteNombre: this.state.clienteNombre || '',
+                fecha: formattedToday,
+                imprimirMedidas: Boolean(this.state.imprimirMedidas),
+                imprimirSeparaciones: Boolean(this.state.imprimirSeparaciones),
+                imprimirOtrosDatos: Boolean(this.state.imprimirOtrosDatos),
+            };
 
-        if (result?.file_content) {
-            const link = document.createElement('a');
-            link.href = `data:application/pdf;base64,${result.file_content}`;
-            link.download = result.filename;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-        } else {
-            this.notification.add("Error: no se logró generar el PDF", { type: "warning" });
+            const result = await this.orm.call(
+                "rastreo.bodega_cliente",
+                "generar_pdf_croquis",
+                [datos]
+            );
+
+            if (result?.file_content) {
+                const link = document.createElement('a');
+                link.href = `data:application/pdf;base64,${result.file_content}`;
+                link.download = result.filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            } else {
+                this.notification.add("Error: no se logró generar el PDF", { type: "warning" });
+            }
+        } catch (error) {
+            this.notification.add(error?.message || "Ocurrió un error al generar el PDF", { type: "danger" });
+        } finally {
+            this.state.cargando = false;
         }
     }
-
 
     convertirBodegasLista() {
         let costoEstimadoTotal = 0;
         const bodegas = this.state.bodegas.map((b, i) => {
             const idx = parseInt(b.rackSeleccionadoIndex, 10);
             if (isNaN(idx) || !this.state.rackTipos[idx]) {
-                return null; 
+                return null;
             }
             const nombre = b.bodegaNombre || '';
-            const separacionRack  = 0.15;
-            const anchoBodega     =     Number(b.anchoBodega)  || 0;
-            const largoBodega     =     Number(b.largoBodega)  || 0;
-            const altoBodega      =     Number(b.alturaBodega) || 1;
-            const minimoPasilloX =      Number(this.state.minimoPasilloX) / 100 || .15; 
-            const minimoPasilloY =      Number(this.state.minimoPasilloY) / 100 || .15; 
-            const separacionParedArr =  (Number(b.sepParedArr) || 30)/ 100;
-            const separacionParedAba =  (Number(b.sepParedAba) || 30)/ 100;
-            const separacionParedIzq =  (Number(b.sepParedIzq) || 30)/ 100;
-            const separacionParedDer =  (Number(b.sepParedDer) || 30)/ 100;
-            
-            console.log(separacionParedDer, separacionParedIzq, separacionParedAba, separacionParedArr )
-            const [nombreRack, medidas, ,almacenajeRack] = this.state.rackTipos[idx];
+            const separacionRack     = 0.15;
+            const anchoBodega        = Number(b.anchoBodega)  || 0;
+            const largoBodega        = Number(b.largoBodega)  || 0;
+            const altoBodega         = Math.max(1, Number(b.alturaBodega) || 1);
+            const tieneEntrada       = Boolean(b.tieneEntrada);
+            const minimoPasilloX     = Number(b.minimoPasilloX ?? this.state.minimoPasilloX) / 100 || 0.15;
+            const minimoPasilloY     = Number(b.minimoPasilloY ?? this.state.minimoPasilloY) / 100 || 0.15;
+            const separacionParedArr = Number(b.sepParedArr ?? 30) / 100;
+            const separacionParedAba = Number(b.sepParedAba ?? 30) / 100;
+            const separacionParedIzq = Number(b.sepParedIzq ?? 30) / 100;
+            const separacionParedDer = Number(b.sepParedDer ?? 30) / 100;
+
+            const [nombreRack, medidas, , almacenajeRack] = this.state.rackTipos[idx];
             const [anchoRackmm, largoRackmm, altoRackmm] = medidas;
 
             const anchoRackM = anchoRackmm / 1000;
             const largoRackM = largoRackmm / 1000;
 
-            const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack)) + 0.16;
-            const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + 0.16;
+            const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack)) + separacionRack;
+            const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + separacionRack;
 
-            
-            const porAncho       = Math.max(0, Math.floor(racksMathHor));
-            const porLargo       = Math.max(0, Math.floor(racksMathVer));
-            const racksOcupados  = porAncho * porLargo * altoBodega;
-            const almacenaje = (racksOcupados * almacenajeRack).toFixed(3);
-            const costoRack   = Number(b.rackSeleccionadoCosto) || 0;
-            const costoBodega = costoRack * racksOcupados;
+            const porAncho = Math.max(0, Math.floor(racksMathHor));
+            const porLargo = Math.max(0, Math.floor(racksMathVer));
+
+            const racksEntradaPorNivel = tieneEntrada ? (porAncho >= 2 ? 2 : 1) : 0;
+            const racksBase = Math.max(0, (porAncho * porLargo * altoBodega) - (racksEntradaPorNivel * altoBodega));
+
+            const costoRack = Number(b.rackSeleccionadoCosto) || 0;
+            let racksOcupados = racksBase;
+            let costoBodega = costoRack * racksBase;
+            let almacenajeNum = racksBase * almacenajeRack;
+
+            const detalles = b.detalleRacks || [];
+            for (let j = 0; j < detalles.length; j++) {
+                racksOcupados += Number(detalles[j].cantidadRacks) || 0;
+                costoBodega   += Number(detalles[j].costoTotal) || 0;
+                almacenajeNum += Number(detalles[j].almacenajeTotal) || 0;
+            }
+
+            const almacenaje = almacenajeNum.toFixed(3);
             costoEstimadoTotal += costoBodega;
 
-            let espacioSobranteAncho = (anchoBodega - (separacionParedIzq + separacionParedDer) - (anchoRackM * porAncho) - (separacionRack * (porAncho)))+separacionRack;
-            if(espacioSobranteAncho < 0){ espacioSobranteAncho = 0.00}
-            const sobranteH = (espacioSobranteAncho ).toFixed(2);
+            let espacioSobranteAncho = (anchoBodega - (separacionParedIzq + separacionParedDer) - (anchoRackM * porAncho) - (separacionRack * porAncho)) + separacionRack;
+            if (espacioSobranteAncho < 0) { espacioSobranteAncho = 0.00; }
+            const sobranteH = espacioSobranteAncho.toFixed(2);
 
-            let espacioSobranteLargo = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM  + separacionRack) * (porLargo)))+separacionRack ;
-            if(espacioSobranteLargo < 0){ espacioSobranteLargo = 0.00}
-            const sobranteV = (espacioSobranteLargo ).toFixed(2);
+            let espacioSobranteLargo = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + separacionRack;
+            if (espacioSobranteLargo < 0) { espacioSobranteLargo = 0.00; }
+            const sobranteV = espacioSobranteLargo.toFixed(2);
 
             const layout = calcularLayoutCroquis({
                 anchoBodega:  anchoBodega,
@@ -824,33 +885,34 @@ export class PantallaCroquis extends Component {
                 largoRack:    largoRackM,
                 porAncho:     porAncho,
                 porLargo:     porLargo,
-                pasillosX:      0,
-                pasillosY:      0,
-
-                sepParedArr : Number(b.sepParedArr),
-                sepParedAba : Number(b.sepParedAba),
-                sepParedIzq : Number(b.sepParedIzq),
-                sepParedDer : Number(b.sepParedDer),
-                almacenaje : almacenaje
+                pasillosX:    0,
+                pasillosY:    0,
+                sepParedArr:  Number(b.sepParedArr ?? 30),
+                sepParedAba:  Number(b.sepParedAba ?? 30),
+                sepParedIzq:  Number(b.sepParedIzq ?? 30),
+                sepParedDer:  Number(b.sepParedDer ?? 30),
+                almacenaje:   almacenaje,
+                tieneEntrada: tieneEntrada,
             });
 
             return {
-                bodegaNombre : nombre,
+                bodegaNombre:  nombre,
                 anchoBodega:   anchoBodega,
                 largoBodega:   largoBodega,
                 alturaBodega:  altoBodega,
                 anchoRack:     anchoRackmm,
                 largoRack:     largoRackmm,
                 altoRack:      altoRackmm,
+                tieneEntrada:  tieneEntrada,
 
-                sepParedArr : separacionParedArr,
-                sepParedAba : separacionParedAba,
-                sepParedIzq : separacionParedIzq,
-                sepParedDer : separacionParedDer,
-                almacenaje : almacenaje,
+                sepParedArr:   separacionParedArr,
+                sepParedAba:   separacionParedAba,
+                sepParedIzq:   separacionParedIzq,
+                sepParedDer:   separacionParedDer,
+                almacenaje:    almacenaje,
 
-                sobranteH: sobranteH || 0,
-                sobranteV: sobranteV || 0,
+                sobranteH:     sobranteH || 0,
+                sobranteV:     sobranteV || 0,
                 porAncho:      porAncho,
                 porLargo:      porLargo,
                 racksOcupados: racksOcupados,
@@ -862,35 +924,37 @@ export class PantallaCroquis extends Component {
                 descripcion:   b.comentarios || "",
                 numero_bodega: i + 1,
 
-                colorHex:      b.colorHex || "#fffcfc",
+                colorHex:      b.colorHex || "#cccccc",
                 colorClave:    b.colorClave || "",
 
                 layout:        layout,
             };
-        }).filter(Boolean);  
+        }).filter(Boolean);
 
         return {
             bodegas: bodegas,
             costoEstimadoTotal: costoEstimadoTotal.toFixed(2),
         };
     }
+
     calcularLayoutParaPDF() {
         return calcularLayoutCroquis({
-            anchoBodega:  this.state.anchoBodega,
-            largoBodega:  this.state.largoBodega,
-            anchoRack:    this.state.anchoRack,
-            largoRack:    this.state.largoRack,
-            porAncho:     this.state.porAncho,
-            porLargo:     this.state.porLargo,
-            pasillosX:    this.state.pasillosX,
-            pasillosY:    this.state.pasillosY,
+            anchoBodega:   this.state.anchoBodega,
+            largoBodega:   this.state.largoBodega,
+            anchoRack:     this.state.anchoRack,
+            largoRack:     this.state.largoRack,
+            porAncho:      this.state.porAncho,
+            porLargo:      this.state.porLargo,
+            pasillosX:     this.state.pasillosX,
+            pasillosY:     this.state.pasillosY,
             anchoPasilloX: this.state.anchoPasilloX,
             anchoPasilloY: this.state.anchoPasilloY,
-            sepParedArr : this.state.sepParedArr,
-            sepParedAba : this.state.sepParedAba,
-            sepParedIzq : this.state.sepParedIzq,
-            sepParedDer : this.state.sepParedDer,
-            almacenaje: this.state.rackSeleccionadoAlmacenaje,
+            sepParedArr:   this.state.sepParedArr,
+            sepParedAba:   this.state.sepParedAba,
+            sepParedIzq:   this.state.sepParedIzq,
+            sepParedDer:   this.state.sepParedDer,
+            almacenaje:    this.state.rackSeleccionadoAlmacenaje,
+            tieneEntrada:  this.state.tieneEntrada,
         });
     }
 
@@ -919,7 +983,6 @@ export class PantallaCroquis extends Component {
             almacenajeToneladaDisplay: totalAlmacenaje.toFixed(3),
         };
     }
-
 }
 
 PantallaCroquis.template = "rastreo_paquetes.pantalla_croquis";
