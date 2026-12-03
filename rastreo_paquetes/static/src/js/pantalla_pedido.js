@@ -61,6 +61,7 @@ export class PantallaPedido extends Component {
             terminosCliente: [],
 
             contenedores : 0,
+            
             //bool de PDF
             forwarder: false,
             PDFBL: false,

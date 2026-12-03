@@ -46,7 +46,12 @@ export class PantallaCroquis extends Component {
             imprimirMedidas: true,
             imprimirSeparaciones: true,
             imprimirOtrosDatos: true,
+            imprimirPasillos: true,
+            imprimirFechaVencimiento: false,
+            fechaVencimiento: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+            alineacionCroquis: "center",
             tieneEntrada: false,
+            imprimirNumeracionRacks: true,
 
             // Detalle adicional
             detalleRacks: [],
@@ -786,12 +791,25 @@ export class PantallaCroquis extends Component {
             const yyyy = today.getFullYear();
             const formattedToday = `${dd}/${mm}/${yyyy}`;
 
+            let formattedVencimiento = "";
+            if (this.state.fechaVencimiento) {
+                const [vY, vM, vD] = this.state.fechaVencimiento.split("-");
+                if (vY && vM && vD) {
+                    formattedVencimiento = `${vD}/${vM}/${vY}`;
+                }
+            }
+
             const datos = {
                 bodegas: bodegas,
                 costoEstimadoTotal: costoEstimadoTotal,
                 ubicacion: this.state.ubicacion,
                 clienteNombre: this.state.clienteNombre || '',
                 fecha: formattedToday,
+                fechaVencimiento: formattedVencimiento,
+                imprimirFechaVencimiento: Boolean(this.state.imprimirFechaVencimiento),
+                imprimirPasillos: Boolean(this.state.imprimirPasillos),
+                imprimirNumeracionRacks: Boolean(this.state.imprimirNumeracionRacks),
+                alineacionCroquis: this.state.alineacionCroquis || "left",
                 imprimirMedidas: Boolean(this.state.imprimirMedidas),
                 imprimirSeparaciones: Boolean(this.state.imprimirSeparaciones),
                 imprimirOtrosDatos: Boolean(this.state.imprimirOtrosDatos),

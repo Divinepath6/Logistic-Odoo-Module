@@ -77,6 +77,8 @@ export function calcularLayoutCroquis(props) {
 
             racks.push({
                 id: `r-${i}-${j}`,
+                col: i + 1,
+                row: j + 1,
                 x: offsetX + xm * escala,
                 y: offsetY + ym * escala,
                 w: anchoRack * escala,

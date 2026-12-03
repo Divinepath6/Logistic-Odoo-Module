@@ -129,10 +129,6 @@
                                 <span class="cc-badge-dot"></span>
                                 <span>Medidas de la bodega</span>
                             </div>
-                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
-                                <input type="checkbox" t-model="state.imprimirMedidas"/>
-                                <span>Imprimir</span>
-                            </label>
                         </div>
 
                         <div class="odoo-field-croquis">
@@ -166,10 +162,7 @@
                                     <span class="cc-badge-dot"></span>
                                     <span>Separaciones:</span>
                                 </div>
-                                <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
-                                    <input type="checkbox" t-model="state.imprimirSeparaciones"/>
-                                    <span>Imprimir</span>
-                                </label>
+
                             </div>
 
                             <div class="odoo-field-croquis">
@@ -203,14 +196,14 @@
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Minimo Pasillo Vertical (CM):</label>
                                 <input type="number" class="odoo-input"
-                                       t-model="state.minimoPasilloX"
+                                       t-model="state.minimoPasilloY"
                                        t-on-change="onCalcular"/>
                             </div>
 
                             <div class="odoo-field-croquis">
                                 <label class="odoo-label-croquis">Minimo Pasillo Horizontal (CM):</label>
                                 <input type="number" class="odoo-input"
-                                       t-model="state.minimoPasilloY"
+                                       t-model="state.minimoPasilloX"
                                        t-on-change="onCalcular"/>
                             </div>
                         </div>
@@ -310,10 +303,7 @@
                                 <span class="cc-badge-dot"></span>
                                 <span>Otros Datos</span>
                             </div>
-                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
-                                <input type="checkbox" t-model="state.imprimirOtrosDatos"/>
-                                <span>Imprimir</span>
-                            </label>
+ 
                         </div>
                         <div class="odoo-field">
                             <label class="odoo-label">Ubicación de la bodega:</label>
@@ -341,6 +331,59 @@
                                 <i class="fa fa-file-pdf-o"/> Descargar en PDF
                             </button>
                         </div>
+                      
+                        <!-- BARRA DE OPCIONES DE IMPRESIÓN PDF -->
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.65rem 0.85rem; margin-bottom: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem;">
+                            <div style="font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 0.35rem;">
+                                Opciones PDF:
+                            </div>
+                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                <span>Imprimir Separaciones</span>
+                                <input type="checkbox" t-model="state.imprimirSeparaciones"/>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                <span>Imprimir Medidas (Bodega) </span>
+                                <input type="checkbox" t-model="state.imprimirMedidas"/>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; margin: 0;">
+                                <span>Numerar fila/columna</span>
+                                <input type="checkbox" t-model="state.imprimirNumeracionRacks"/>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; margin: 0;">
+                                <span>Imprimir ancho de pasillos</span>
+                                <input type="checkbox" t-model="state.imprimirPasillos"/>
+                            </label>
+
+                            <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 500; cursor: pointer; margin: 0;">
+                                <span>Imprimir Ubicación</span>
+                                <input type="checkbox" t-model="state.imprimirOtrosDatos"/>
+                            </label>
+
+                            <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                <label style="margin: 0; font-weight: 500;">Alineación croquis:</label>
+                                <select class="odoo-select"
+                                        style="width: auto; padding: 0.2rem 0.5rem; font-size: 0.83rem;"
+                                        t-model="state.alineacionCroquis">
+                                    <option value="left">Izquierda</option>
+                                    <option value="center">Centrado</option>
+                                </select>
+                            </div>
+
+                            <!-- Opción 3: Fecha de vencimiento -->
+                            <div style="display: flex; align-items: center; gap: 0.45rem;">
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; margin: 0;">
+                                    <input type="checkbox" t-model="state.imprimirFechaVencimiento"/>
+                                    <span>Fecha de vencimiento:</span>
+                                </label>
+                                <input type="date"
+                                       class="odoo-input"
+                                       style="width: auto; padding: 0.2rem 0.45rem; font-size: 0.83rem;"
+                                       t-model="state.fechaVencimiento"
+                                       t-att-disabled="!state.imprimirFechaVencimiento"/>
+                            </div>
+                        </div>
 
                         <div class="cc-croquis-canvas">
                             <CreacionCroquis
@@ -367,7 +410,6 @@
                             />
                         </div>
                     </div>
-
                     <div class="cc-card cc-card-results">
                         <h3 class="cc-card-title">
                             <span class="cc-badge-dot cc-badge-accent"></span>
@@ -425,8 +467,8 @@
                             <span class="odoo-result-label">Almacenaje Total (Ton):</span>
                             <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.almacenajeToneladaDisplay"/>
                         </div>
-                    </div>
-                </div>
+                    </div></div>
+
             </div>
         </div>
     </t>

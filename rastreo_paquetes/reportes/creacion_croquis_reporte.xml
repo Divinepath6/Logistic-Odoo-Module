@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="paperformat_croquis_bodega" model="report.paperformat">
-        <field name="name">Croquis Bodega A4</field>
+        <field name="name">Croquis Bodega Carta</field>
         <field name="default" eval="False"/>
-        <field name="format">A4</field>
+        <field name="format">Letter</field>
         <field name="orientation">Portrait</field>
         <field name="margin_top">2</field>
         <field name="margin_bottom">2</field>
@@ -38,11 +38,9 @@
                     width: 100% !important;
                 }
                 .page {
-                    page-break-after: always;
                     padding: 0 !important;
                     margin: 0 !important;
                     width: 100% !important;
-                    height: 100% !important;
                 }
                 .content-principal {
                     width: 100% !important;
@@ -59,17 +57,13 @@
                 .plano-marco {
                     border: none;
                     padding: 0;
+                    margin: 0;
                     background: none;
                     box-sizing: border-box;
-                    width: 100%;
-                    height: 262mm;
-                    display: flex;
-                    align-items: flex-start;
-                    justify-content: flex-start;
+                    width: 207mm;
+                    overflow: hidden;
                 }
                 .croquis-svg-full {
-                    width: 100%;
-                    height: 100%;
                     display: block;
                     margin: 0;
                 }
@@ -80,7 +74,20 @@
                 }
             </style>
 
-            <div class="page">
+            <!-- Cálculo dinámico de altura disponible en hoja Carta (275.4mm imprimibles) -->
+            <t t-set="h_p1" t-value="222"/>
+            <t t-if="not datos.get('imprimirPasillos', True) and not datos.get('imprimirSeparaciones', True)">
+                <t t-set="h_p1" t-value="h_p1 + 4"/>
+            </t>
+            <t t-if="not datos.get('imprimirMedidas', True)">
+                <t t-set="h_p1" t-value="h_p1 + 3"/>
+            </t>
+            <t t-if="not (datos.get('imprimirOtrosDatos', True) and datos.get('ubicacion'))">
+                <t t-set="h_p1" t-value="h_p1 + 2"/>
+            </t>
+
+            <!-- PÁGINA 1 -->
+            <div class="page" t-attf-style="page-break-after: #{'always' if len(datos.get('bodegas', [])) &gt; 1 else 'auto'};">
                 <div class="content-principal">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; border-bottom: 2px solid #ff8a3d; padding-bottom: 2px;">
                         <div>
@@ -88,47 +95,66 @@
                                  t-att-src="'data:image/png;base64,' + datos['logo_b64']"
                                  style="max-height: 34px;"/>
                         </div>
-                        <div style="text-align: left;">
+                        <div style="text-align: right;">
                             <h1 style="margin: 0; font-size: 13px; color: #000000;">
                                 Croquis para la propuesta
-                                Fecha: <t t-esc="datos.get('fecha', '')"/>
                             </h1>
+                            <div style="font-size: 11px; color: #000000; margin-top: 1px;">
+                                <b>Fecha de impresi&#243;n:</b> <t t-esc="datos.get('fecha', '')"/>
+                                <t t-if="datos.get('imprimirFechaVencimiento') and datos.get('fechaVencimiento')">
+                                    <span style="margin-left: 10px;">
+                                        <b>Vencimiento:</b> <t t-esc="datos.get('fechaVencimiento', '')"/>
+                                    </span>
+                                </t>
+                            </div>
                         </div>
                     </div>
 
                     <div class="texto" style="margin-bottom: 1px;">
                         <b>Cliente:</b> <t t-esc="datos.get('clienteNombre', '')"/>
                         <t t-if="datos.get('imprimirOtrosDatos', True)">
-                            <b>Ubicaci&#243;n:</b> <t t-esc="datos.get('ubicacion', '')"/>
+                            <span style="margin-left: 8px;">
+                                <b>Ubicaci&#243;n:</b> <t t-esc="datos.get('ubicacion', '')"/>
+                            </span>
                         </t>
                     </div>
 
-                    <t t-if="datos.get('bodegas') and len(datos['bodegas']) > 0">
+                    <t t-if="datos.get('bodegas') and len(datos['bodegas']) &gt; 0">
                         <t t-call="rastreo_paquetes.croquis_svg_bodega">
                             <t t-set="bodega" t-value="datos['bodegas'][0]"/>
+                            <t t-set="plano_height" t-value="'%smm' % h_p1"/>
                         </t>
                     </t>
                 </div>
             </div>
 
-            <t t-if="datos.get('bodegas') and len(datos['bodegas']) > 1">
+            <!-- PÁGINAS SIGUIENTES (BODEGAS ADICIONALES) -->
+            <t t-if="datos.get('bodegas') and len(datos['bodegas']) &gt; 1">
                 <t t-foreach="datos['bodegas'][1:]" t-as="b">
                     <div class="page" t-attf-style="page-break-after: #{'auto' if b_last else 'always'};">
                         <div class="content-principal">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; border-bottom: 1px solid #e3e7f0; padding-bottom: 2px;">
                                 <div class="texto">
-                                    <t t-esc="datos.get('clienteNombre', '')"/>
+                                    <b>Cliente:</b> <t t-esc="datos.get('clienteNombre', '')"/>
                                     <t t-if="datos.get('imprimirOtrosDatos', True)">
-                                        <t t-esc="datos.get('ubicacion', '')"/>
+                                        <span style="margin-left: 8px;">
+                                            <b>Ubicaci&#243;n:</b> <t t-esc="datos.get('ubicacion', '')"/>
+                                        </span>
                                     </t>
                                 </div>
-                                <div class="texto">
-                                    <t t-esc="datos.get('fecha', '')"/>
+                                <div class="texto" style="text-align: right;">
+                                    <b>Fecha:</b> <t t-esc="datos.get('fecha', '')"/>
+                                    <t t-if="datos.get('imprimirFechaVencimiento') and datos.get('fechaVencimiento')">
+                                        <span style="margin-left: 8px;">
+                                            <b>Vencimiento:</b> <t t-esc="datos.get('fechaVencimiento', '')"/>
+                                        </span>
+                                    </t>
                                 </div>
                             </div>
 
                             <t t-call="rastreo_paquetes.croquis_svg_bodega">
                                 <t t-set="bodega" t-value="b"/>
+                                <t t-set="plano_height" t-value="'234mm'"/>
                             </t>
                         </div>
                     </div>
@@ -138,19 +164,19 @@
     </template>
 
     <template id="croquis_svg_bodega">
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 3px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
             <tr>
                 <!-- Columna izquierda: Detalle de la bodega -->
                 <td style="vertical-align: middle; text-align: left; padding: 0;">
                     <h2 class="texto" style="margin: 0 0 1px 0;">
                         <t t-esc="bodega['bodegaNombre']"/>
+                        <div class="texto" t-if="datos.get('imprimirMedidas', True)">
+                            Ancho: <b><t t-esc="bodega['anchoBodega']"/> m</b>
+                            Largo: <b><t t-esc="bodega['largoBodega']"/> m</b>
+                        </div>
                     </h2>
-                    <div class="texto" t-if="datos.get('imprimirMedidas', True)">
-                        Ancho de la bodega: <b><t t-esc="bodega['anchoBodega']"/> m</b>
-                        Largo de la bodega: <b><t t-esc="bodega['largoBodega']"/> m</b>
-                    </div>
                     <div class="texto">
-                        Rack: <b><t t-esc="bodega['rackNombre']"/></b>
+                        Modelo: <b><t t-esc="bodega['rackNombre']"/></b>
                     </div>
                     <div class="texto">
                         Total de racks: <b><t t-esc="bodega['racksOcupados']"/></b>
@@ -158,9 +184,9 @@
                     <div class="texto">
                         Almacenaje Total con rack (Toneladas): <b><t t-esc="bodega['almacenaje']"/></b>
                     </div>
-                    <div class="texto">
-                        Ancho del pasillo Vertical: <b><t t-esc="bodega['sobranteH']"/> m</b>
-                        Ancho del pasillo Horizontal: <b><t t-esc="bodega['sobranteV']"/> m</b>
+                    <div class="texto" t-if="datos.get('imprimirPasillos', True)">
+                        Pasillo Vertical: <b><t t-esc="bodega['sobranteH']"/> m</b>
+                        Pasillo Horizontal: <b><t t-esc="bodega['sobranteV']"/> m</b>
                     </div>
                     <div class="texto" t-if="datos.get('imprimirSeparaciones', True)">
                         Separaci&#243;n a paredes: <b>
@@ -172,20 +198,17 @@
                     </div>
                 </td>
 
-
+                <!-- Columna central: Esquema de medidas del rack -->
                 <td style="vertical-align: middle; text-align: right; padding: 0 8px 0 0; width: 225px;">
                     <div style="display: inline-block; border: 1px solid #9ca3af; border-radius: 4px; padding: 2px 4px; background-color: #f9fafb;">
                         <div style="font-size: 9px; font-weight: bold; color: #000000; text-align: center; margin-bottom: 1px;">
                             Medidas del Rack
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="215" height="92" viewBox="0 0 215 102" style="display: block;">
-
                             <line x1="81" y1="58" x2="81" y2="12" stroke="#6b7280" stroke-width="1.4" stroke-linecap="round"/>
                             <line x1="141" y1="58" x2="141" y2="12" stroke="#6b7280" stroke-width="1.4" stroke-linecap="round"/>
 
-  
                             <polygon points="58,72 118,72 141,58 81,58" fill="#d1d5db" stroke="#4b5563" stroke-width="1.3" stroke-linejoin="round"/>
-
 
                             <line x1="58" y1="72" x2="58" y2="26" stroke="#4b5563" stroke-width="1.6" stroke-linecap="round"/>
                             <line x1="118" y1="72" x2="118" y2="26" stroke="#4b5563" stroke-width="1.6" stroke-linecap="round"/>
@@ -198,7 +221,6 @@
                                 <t t-esc="bodega.get('altoRack', 0)"/> mm
                             </text>
 
-
                             <line x1="58" y1="80" x2="118" y2="80" stroke="#000000" stroke-width="1"/>
                             <line x1="58" y1="76" x2="58" y2="84" stroke="#000000" stroke-width="1"/>
                             <line x1="118" y1="76" x2="118" y2="84" stroke="#000000" stroke-width="1"/>
@@ -206,7 +228,6 @@
                                 Ancho: <tspan font-weight="bold"><t t-esc="bodega.get('anchoRack', 0)"/> mm</tspan>
                             </text>
 
-  
                             <line x1="124" y1="76" x2="147" y2="62" stroke="#000000" stroke-width="1"/>
                             <line x1="121" y1="73" x2="127" y2="79" stroke="#000000" stroke-width="1"/>
                             <line x1="144" y1="59" x2="150" y2="65" stroke="#000000" stroke-width="1"/>
@@ -218,7 +239,7 @@
                     </div>
                 </td>
 
-
+                <!-- Columna derecha: Color del rack -->
                 <td style="vertical-align: middle; text-align: right; padding: 0; width: 85px;">
                     <div style="display: inline-block; text-align: center;">
                         <div t-attf-style="width: 46px; height: 46px; background-color: #{bodega.get('colorHex') or '#cccccc'}; border: 1.5px solid #333333; border-radius: 4px; margin: 0 auto;"></div>
@@ -233,24 +254,28 @@
             </tr>
         </table>
 
-        <div class="plano-marco">
+        <div class="plano-marco"
+             t-attf-style="height: #{plano_height or '222mm'};">
             <t t-call="rastreo_paquetes.croquis_svg_doc"/>
         </div>
     </template>
 
     <template id="croquis_svg_doc">
-        <t t-set="pad" t-value="2"/>
-        <t t-set="pad_top" t-value="8 if bodega['layout'].get('tieneEntrada') else 2"/>
+        <t t-set="pad" t-value="1"/>
+        <t t-set="pad_top" t-value="7 if bodega['layout'].get('tieneEntrada') else 1"/>
         <t t-set="vb_x" t-value="bodega['layout']['offsetX'] - pad"/>
         <t t-set="vb_y" t-value="bodega['layout']['offsetY'] - pad_top"/>
         <t t-set="vb_w" t-value="bodega['layout']['ancho'] + (pad * 2)"/>
         <t t-set="vb_h" t-value="bodega['layout']['largo'] + pad + pad_top"/>
+        <t t-set="svg_h" t-value="plano_height or '222mm'"/>
 
         <svg xmlns="http://www.w3.org/2000/svg"
+             width="207mm"
+             t-att-height="svg_h"
+             t-attf-style="width: 207mm; height: #{svg_h}; display: block; margin: 0;"
              t-att-viewBox="'%s %s %s %s' % (vb_x, vb_y, vb_w, vb_h)"
              class="croquis-svg-full"
-             preserveAspectRatio="xMinYMin meet">
-
+             t-att-preserveAspectRatio="'xMidYMin meet' if datos.get('alineacionCroquis') == 'center' else 'xMinYMin meet'">
 
             <rect t-att-x="bodega['layout']['offsetX']"
                   t-att-y="bodega['layout']['offsetY']"
@@ -292,6 +317,24 @@
                       fill="#ffffff"
                       t-att-stroke="bodega.get('colorHex') or '#cccccc'"
                       stroke-width="1.5"/>
+
+                <t t-if="datos.get('imprimirNumeracionRacks', True)">
+                    <t t-set="r_col" t-value="r.get('col') or (int(r['id'].split('-')[1]) + 1)"/>
+                    <t t-set="r_row" t-value="r.get('row') or (int(r['id'].split('-')[2]) + 1)"/>
+                    <t t-if="r_row == 1 or r_col == 1">
+                        <t t-set="num_label" t-value="r_col if r_row == 1 else r_row"/>
+                        <t t-set="min_dim" t-value="r['w'] if r['w'] &lt; r['h'] else r['h']"/>
+                        <t t-set="f_size" t-value="max(3, min(11, min_dim * 0.28))"/>
+                        <text t-att-x="r['x'] + (r['w'] / 2.0)"
+                              t-att-y="r['y'] + (r['h'] / 2.0) + (f_size * 0.35)"
+                              text-anchor="middle"
+                              t-att-font-size="f_size"
+                              font-weight="bold"
+                              fill="#000000">
+                            <t t-esc="num_label"/>
+                        </text>
+                    </t>
+                </t>
             </g>
         </svg>
     </template>
