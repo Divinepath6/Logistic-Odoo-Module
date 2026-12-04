@@ -94,8 +94,8 @@
                                         id="origen_pedido"
                                         class="odoo-input"
                                         placeholder="Sin origen"
-                                        t-model="state.origen" 
-                                        readonly="readonly"/>
+                                        t-model="state.origen"
+                                        readonly="readonly" />
                                 </div>
                             </div>
 
@@ -106,8 +106,8 @@
                                         id="destino_pedido"
                                         class="odoo-input"
                                         placeholder="Sin destino"
-                                        t-model="state.destino" 
-                                        readonly="readonly"/>
+                                        t-model="state.destino"
+                                        readonly="readonly" />
                                 </div>
                             </div>
                         </div>
@@ -129,13 +129,14 @@
 
                             <div class="col-6 col-md-4">
                                 <div class="odoo-field mb-0">
-                                    <label class="odoo-label-compact" for="clienteCostoDolar">T.C.
-                                        Dólar Cliente</label>
-                                    <input type="number"
-                                        id="clienteCostoDolar"
-                                        class="odoo-input odoo-excel-input"
-                                        step="0.01"
-                                        t-model="state.clienteCostoDolar" />
+                                    <label class="odoo-label-compact" for="enDolares">Moneda Cotización</label>
+                                    <label class="odoo-check-inline mt-1" for="enDolares">
+                                        <span>¿En dólares (USD)?</span>
+                                        <input type="checkbox"
+                                            id="enDolares"
+                                            class="odoo-checkbox"
+                                            t-model="state.enDolares" />
+                                    </label>
                                 </div>
                             </div>
 
@@ -143,10 +144,6 @@
                                 <div class="odoo-field mb-0">
                                     <label class="odoo-label-compact">Cotización Aduana</label>
                                     <div class="odoo-money-box">
-                                        <div class="odoo-money-usd">
-                                            <span class="odoo-curr-tag">USD</span>
-                                            <span t-esc="state.cotizacionAduanaFmt" />
-                                        </div>
                                         <div class="odoo-money-mxn">
                                             <span class="odoo-curr-tag">MXN</span>
                                             <span t-esc="state.cotizacionAduanaMxnFmt" />
@@ -160,12 +157,8 @@
                                     <label class="odoo-label-compact">Total Cliente</label>
                                     <div class="odoo-money-box">
                                         <div class="odoo-money-usd">
-                                            <span class="odoo-curr-tag">USD</span>
+                                            <span class="odoo-curr-tag" t-esc="state.enDolares ? 'USD' : 'MXN'" />
                                             <span t-esc="state.totalClienteFmt" />
-                                        </div>
-                                        <div class="odoo-money-mxn">
-                                            <span class="odoo-curr-tag">MXN</span>
-                                            <span t-esc="state.totalClienteMxnFmt" />
                                         </div>
                                     </div>
                                 </div>
@@ -175,11 +168,11 @@
                                 <div class="odoo-field mb-0">
                                     <label class="odoo-label-compact">Anticipos Cliente</label>
                                     <div class="odoo-money-box">
-                                        <div class="odoo-money-usd">
+                                        <div t-if="state.enDolares" class="odoo-money-usd">
                                             <span class="odoo-curr-tag">USD</span>
                                             <span t-esc="state.totalAnticiposClienteFmt" />
                                         </div>
-                                        <div class="odoo-money-mxn">
+                                        <div t-else="" class="odoo-money-mxn">
                                             <span class="odoo-curr-tag">MXN</span>
                                             <span t-esc="state.totalAnticiposClienteMxnFmt" />
                                         </div>
@@ -196,12 +189,8 @@
                                     </label>
                                     <div class="odoo-money-box">
                                         <div class="odoo-money-usd">
-                                            <span class="odoo-curr-tag">USD</span>
+                                            <span class="odoo-curr-tag" t-esc="state.enDolares ? 'USD' : 'MXN'" />
                                             <span t-esc="state.balanceCliente" />
-                                        </div>
-                                        <div class="odoo-money-mxn">
-                                            <span class="odoo-curr-tag">MXN</span>
-                                            <span t-esc="state.balanceClienteMxn" />
                                         </div>
                                     </div>
                                 </div>
@@ -299,7 +288,7 @@
                                 class="form-control"
                                 data-field="ETD"
                                 t-att-value="state.ETD"
-                                t-on-change="onVerificarFecha" />
+                                readonly="readonly" />
 
                             <label class="odoo-label" for="ETA"> Estimated Time of Arrival (ETA): </label>
                             <input type="date"
@@ -331,7 +320,7 @@
                                     <div class="mb-3">
                                         <label class="odoo-label">
                                             <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
-                                           
+
                                         <strong>
                                             $<t t-esc="t.cantidad" />
                                             </strong>
@@ -363,7 +352,7 @@
                                 <t t-foreach="state.terminos" t-as="t" t-key="t_index">
                                     <div class="mb-3">
                                         <label class="odoo-label">
-                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" /> 
+                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
                                             <strong>
                                             $<t
                                                     t-esc="t.cantidad" /></strong> (<strong>
@@ -860,6 +849,54 @@
                         </div>
                     </div>
 
+                    <!-- HISTORIAL DE ETDs -->
+                    <div class="odoo-card">
+                        <div class="odoo-card-title">
+                            <i class="fa fa-calendar" /> Historial de ETDs </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>N° ETD</th>
+                                        <th>Fecha</th>
+                                        <th>Observación</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.listaEtds and state.listaEtds.length">
+                                        <tr t-foreach="state.listaEtds" t-as="etd"
+                                            t-key="etd.id or etd.numero or etd_index">
+                                            <td>
+                                                <strong>#<t t-esc="etd.numero" /></strong>
+                                            </td>
+                                            <td>
+                                                <t t-esc="etd.fecha or ''" />
+                                            </td>
+                                            <td>
+                                                <t t-esc="etd.texto or ''" />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted">
+                                                Sin ETDs registrados
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="button"
+                                class="odoo-btn odoo-btn-block odoo-btn-ghost"
+                                t-on-click="() => this.onEditarDetalleEtd()">
+                                <i class="fa fa-plus" /> Agregar Nuevo ETD </button>
+                        </div>
+                    </div>
+
                     <!-- HISTORIAL DE ETAs -->
                     <div class="odoo-card">
                         <div class="odoo-card-title">
@@ -912,17 +949,16 @@
             </div>
 
 
-            
             <div class="odoo-card mt-3">
                 <div class="odoo-card-title">
-                    <i class="fa fa-history" /> Tabla de actualizaciones 
+                    <i class="fa fa-history" /> Tabla de actualizaciones
                 <button
                     type="button"
                     class="btn btn-outline-danger"
                     t-on-click="onClickEliminarPedido"
                     t-att-disabled="state.cargando or !state.pedidoId"
                 >
-                    <i class="fa fa-trash me-1"/> Eliminar Pedido
+                    <i class="fa fa-trash me-1" /> Eliminar Pedido
                 </button>
                 </div>
                 <div class="table-responsive odoo-actualizaciones-scroll">
@@ -963,8 +999,6 @@
                     </table>
                 </div>
             </div>
-
-
 
         </div>
     </t>

@@ -112,7 +112,7 @@
                             <div class="odoo-table">
 
                                 <div class="odoo-table-header"
-                                    t-att-style="'grid-template-columns: 80px ' + state.colWidths.map(w => w + 'px').join(' ')">
+                                    t-att-style="'grid-template-columns: 60px ' + state.colWidths.map(w => w + 'px').join(' ')">
                                     <div class="odoo-th">Acciones</div>
                                     <t t-foreach="state.headers" t-as="header" t-key="header_index">
                                         <div class="odoo-th resizable" t-att-data-col="header_index">
@@ -141,22 +141,19 @@
                                             </strong>
                                         </div>
 
-                                        <t t-if="p.estado != 'fase_inicial'">
-                                            <div class="odoo-td truncate"
+                                     <div class="odoo-td truncate"
+                                            t-att-title="p.numero_guia">
+                                            <strong>
+                                                <t t-esc="p.numero_guia || 'Sin Cotización'" />
+                                            </strong>
+                                        </div>
+                                       
+                                          <div class="odoo-td truncate"
                                                 t-att-title="p.numero_guia">
                                                 <strong>
                                                     <t t-esc="p.invoice || 'Sin Invoice'" />
                                                 </strong>
                                             </div>
-                                        </t>
-                                        <t t-else="">
-                                            <div class="odoo-td truncate"
-                                                t-att-title="p.numero_guia">
-                                                <strong>
-                                                    <t t-esc="p.numero_guia" />
-                                                </strong>
-                                            </div>
-                                        </t>
 
                                         <div class="odoo-td truncate" t-att-title="p.cliente_nombre">
                                             <t t-esc="p.cliente_nombre || ''" />

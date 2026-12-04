@@ -92,6 +92,8 @@
             'rastreo_paquetes/static/src/js/componente_confirmar_eliminar.js',
             'rastreo_paquetes/static/src/xml/componente_confirmar_eliminar.xml',
 
+            'rastreo_paquetes/static/src/js/componente_detalle_etd.js',
+            'rastreo_paquetes/static/src/xml/componente_detalle_etd.xml',
         ],
     },
     'installable': True,

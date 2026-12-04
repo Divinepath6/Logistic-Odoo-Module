@@ -11,13 +11,13 @@ class rastreo_bodega(models.Model):
         ondelete='cascade',
     )
     nombre = fields.Char(
-        string = 'Nombre de la bodega'
+        string='Nombre de la bodega'
     )   
     descripcion = fields.Char(
-        string = 'Descripción de la bodega'
+        string='Descripción de la bodega'
     )
     numero_bodega = fields.Char(
-        string = 'Número de la bodega'
+        string='Número de la bodega'
     )
     ancho = fields.Float(
         string='Ancho',
@@ -27,12 +27,39 @@ class rastreo_bodega(models.Model):
         string='Largo', 
         digits=(10, 2)
     )
+    altura_bodega = fields.Float(
+        string='Altura de la bodega (m)',
+        digits=(10, 2),
+        default=0.0,
+    )
+    altura_baja = fields.Float(
+        string='Altura mínima / orilla (m)',
+        digits=(10, 2),
+        default=0.0,
+    )
+    tipo_techo = fields.Selection(
+        [
+            ('plano', 'Plano'),
+            ('caida', 'Con caída'),
+            ('triangulo', 'En triángulo'),
+        ],
+        string='Tipo de techo',
+        default='plano',
+    )
+    orientacion_techo = fields.Selection(
+        [
+            ('largo', 'A lo largo'),
+            ('ancho', 'A lo ancho'),
+        ],
+        string='Orientación del techo',
+        default='largo',
+    )
     niveles = fields.Float(
         string='Niveles', 
         digits=(10, 2)
     )
     costoRack = fields.Monetary(
-        string='Largo',
+        string='Costo Rack',
         currency_field='currency_id'    
     )
     currency_id = fields.Many2one(
@@ -44,13 +71,11 @@ class rastreo_bodega(models.Model):
         'rastreo.rack_detalle',
         string='Rack',   
     )
-
     color = fields.Many2one(
         'rastreo.rack_color',
         string='Color',  
         required=False,  
     )
-
     separacion_arriba = fields.Integer(
         string='separacion_arriba'
     )
@@ -71,6 +96,23 @@ class rastreo_bodega(models.Model):
         'bodega_adicional_id',  
     )
     entrada = fields.Boolean(
-        string= 'Si tiene entreda',
+        string='Si tiene entreda',
         default=False,
+    )
+    minimo_horizontal = fields.Integer(
+        string='minimo_horizontal'
+    )
+    minimo_vertical = fields.Integer(
+        string='minimo_vertical'
+    )
+    
+    altura_viga = fields.Float(
+        string='Altura a las vigas (m)',
+        digits=(10, 2),
+        default=0.0,
+    )
+    altura_aire = fields.Float(
+        string='Altura al aire (m)',
+        digits=(10, 2),
+        default=0.0,
     )

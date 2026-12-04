@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="rastreo_paquetes.componente_detalle_etd">
+        <Dialog title="props.title or 'Detalle de ETD'">
+            <div class="p-3">
+                <div class="mb-3">
+                    <label class="odoo-label" for="etd_fecha">Fecha de ETD</label>
+                    <input type="date"
+                        id="etd_fecha"
+                        class="form-control"
+                        t-model="state.fecha" />
+                </div>
+                <div class="mb-3">
+                    <label class="odoo-label" for="etd_texto">Observación / Motivo</label>
+                    <input type="text"
+                        id="etd_texto"
+                        class="form-control"
+                        placeholder="Ej. ETD inicial confirmado por proveedor"
+                        t-model="state.texto" />
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-secondary" t-on-click="onCancelar">
+                    Cancelar
+                </button>
+                <button type="button"
+                    class="btn btn-primary"
+                    t-on-click="onGuardar"
+                    t-att-disabled="state.guardando">
+                    Guardar ETD
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

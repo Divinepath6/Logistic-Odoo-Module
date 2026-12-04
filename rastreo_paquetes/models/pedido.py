@@ -3,11 +3,13 @@ from odoo.exceptions import UserError
 import base64
 from datetime import datetime, timedelta
 
+
 class rastreo_paquetes(models.Model):
     _name = 'rastreo.pedido'
     _description = 'Clase principal del modulo'
+
     numero_guia = fields.Char(string='Número de guía o cotización')
-    
+
     sale_order_id = fields.Many2one(
         'sale.order',
         string='Cotización de Odoo',
@@ -21,89 +23,49 @@ class rastreo_paquetes(models.Model):
     estado = fields.Selection([
         ('fase_inicial', 'Fase inicial'),
         ('produccion', 'En producción'),
-        ('en_origen','En origen'),
+        ('en_origen', 'En origen'),
         ('puerto_origen', 'En el puerto de origen'),
         ('agua', 'En el Agua'),
         ('puerto_destino', 'Puerto de Destino'),
         ('camino_cliente', 'Camino a cliente'),
         ('entregado', 'Entregado'),
-    ], string = 'Estado', default='fase_inicial')
+    ], string='Estado', default='fase_inicial')
 
     forwarder = fields.Boolean(
-        string="Forwarder conseguido", 
+        string="Forwarder conseguido",
         default=False
     )
-    pdf_BL = fields.Binary(
-            string='Documento BL',
-            attachment=True
-        )
-    pdf_BL_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
-    pdf_PL = fields.Binary(
-            string='Documento PL',
-            attachment=True
-        )
-    pdf_PL_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
-    pdf_invoice = fields.Binary(
-            string='Documento invoice',
-            attachment=True
-        )
-    pdf_invoice_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
+    pdf_BL = fields.Binary(string='Documento BL', attachment=True)
+    pdf_BL_nombre = fields.Char(string='Nombre de PDF')
 
-   
+    pdf_PL = fields.Binary(string='Documento PL', attachment=True)
+    pdf_PL_nombre = fields.Char(string='Nombre de PDF')
 
-    pdf_flete= fields.Binary(
-        string='Documento flete',
-        attachment=True
-    )
-    pdf_flete_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
+    pdf_invoice = fields.Binary(string='Documento invoice', attachment=True)
+    pdf_invoice_nombre = fields.Char(string='Nombre de PDF')
 
-    pdf_evidencia_entregado = fields.Binary(
-        string='Documento evidencia de entregado',
-        attachment=True
-    )
-    pdf_evidencia_entregado_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
-    # ADUANA ¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
-    pdf_aviso = fields.Binary(
-        string='Documento Aviso de arribo',
-        attachment=True
-    )
-    pdf_aviso_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
+    pdf_flete = fields.Binary(string='Documento flete', attachment=True)
+    pdf_flete_nombre = fields.Char(string='Nombre de PDF')
 
+    pdf_evidencia_entregado = fields.Binary(string='Documento evidencia de entregado', attachment=True)
+    pdf_evidencia_entregado_nombre = fields.Char(string='Nombre de PDF')
 
-    cotizacion_aduana = fields.Monetary(
-        string='Costo de la cotizacion aduanal',
-    )
+    # ADUANA
+    pdf_aviso = fields.Binary(string='Documento Aviso de arribo', attachment=True)
+    pdf_aviso_nombre = fields.Char(string='Nombre de PDF')
+
+    cotizacion_aduana = fields.Monetary(string='Costo de la cotizacion aduanal')
     cotizacion_aduana_costo_dolar = fields.Float(
         string='Tipo de cambio cotización aduanal',
         digits=(12, 4)
     )
-    
-    pdf_cotizacion_aduana = fields.Binary(
-        string='Costo de la cotizacion aduanal',
-    )
-    pdf_cotizacion_aduana_nombre = fields.Char(
-        string='Nombre del PDF de la cotizacion aduanal',
-    )
-    
-    salida_aduana= fields.Boolean(
-        string="Salio de Aduana", 
-        default=False
-    )
+    pdf_cotizacion_aduana = fields.Binary(string='Costo de la cotizacion aduanal')
+    pdf_cotizacion_aduana_nombre = fields.Char(string='Nombre del PDF de la cotizacion aduanal')
+
+    salida_aduana = fields.Boolean(string="Salio de Aduana", default=False)
     currency_id = fields.Many2one(
-        'res.currency', 
-        string='Moneda', 
+        'res.currency',
+        string='Moneda',
         default=lambda self: self.env.company.currency_id
     )
 
@@ -113,164 +75,78 @@ class rastreo_paquetes(models.Model):
         string='Proveedor',
         domain="[('supplier_rank', '>', 0)]",
     )
-    pdf_contrato_proveedor = fields.Binary(
-        string='Contrato con el proveedor',
-        attachment=True
-    )
-    pdf_contrato_proveedor_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
-    numero_contrato = fields.Char(
-        string='Número de Guia'
-    )
-    pdf_factura_proveedor = fields.Binary(
-        string='Factura del proveedor',
-        attachment=True
-    )
-    pdf_factura_proveedor_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
+    pdf_contrato_proveedor = fields.Binary(string='Contrato con el proveedor', attachment=True)
+    pdf_contrato_proveedor_nombre = fields.Char(string='Nombre de PDF')
+    numero_contrato = fields.Char(string='Número de Guia')
+
+    pdf_factura_proveedor = fields.Binary(string='Factura del proveedor', attachment=True)
+    pdf_factura_proveedor_nombre = fields.Char(string='Nombre de PDF')
 
     total_proveedor = fields.Monetary(
-        string= 'Total acordado con el proveedor',
-        currency_field='currency_id' 
+        string='Total acordado con el proveedor',
+        currency_field='currency_id'
     )
     total_proveedor_costo_dolar = fields.Monetary(
-        string= 'Costo del dolar al momento de el total',
-        currency_field='currency_id' 
+        string='Costo del dolar al momento de el total',
+        currency_field='currency_id'
     )
-    pdf_prefactura  = fields.Binary(
-        string='Prefactura del proveedor',
-        attachment=True
-    )
-    pdf_prefactura_nombre = fields.Char(
-        string='Nombre de PDF'
-    )
+    pdf_prefactura = fields.Binary(string='Prefactura del proveedor', attachment=True)
+    pdf_prefactura_nombre = fields.Char(string='Nombre de PDF')
 
-   ## FECHAS %$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$%$
-    fecha_creacion = fields.Date(
-        string = 'Fecha de la creacion del pedido'
-    )
-    CRD = fields.Date(
-        string = 'Fecha de la Cargo Ready Date'
-    )
+    ## FECHAS -------------------------------------------------------------------------------
+    fecha_creacion = fields.Date(string='Fecha de la creacion del pedido')
+    CRD = fields.Date(string='Fecha de la Cargo Ready Date')
+    origen = fields.Char(string='Origen del pedido')
+    destino = fields.Char(string='Destino del pedido')
 
-    origen = fields.Char(
-        string='Origen del pedido'
-    )
-    destino = fields.Char(
-        string='Destino del pedido'
-    )
+    fecha_compromiso_cliente_1 = fields.Date(string='1 Fecha acordada con el cliente')
+    fecha_compromiso_cliente_2 = fields.Date(string='2 Fecha acordada con el cliente')
+    fecha_compromiso_cliente_3 = fields.Date(string='3 Fecha acordada con el cliente')
+    fecha_compromiso_cliente_4 = fields.Date(string='4 Fecha acordada con el cliente')
 
-    ETD = fields.Date(
-        string = 'Fecha de la Estimated Time of Departure'
-    )
-    ETA = fields.Date(
-        string = 'Fecha de la  Estimated Time of Arrival'
-    )
+    pago_compromiso_cliente_1 = fields.Float(string='Porcentaje de pago acordado con el cliente', digits=(5, 2))
+    pago_compromiso_cliente_2 = fields.Float(string='Porcentaje de pago acordado con el cliente', digits=(5, 2))
+    pago_compromiso_cliente_3 = fields.Float(string='Porcentaje de pago acordado con el cliente', digits=(5, 2))
+    pago_compromiso_cliente_4 = fields.Float(string='Porcentaje de pago acordado con el cliente', digits=(5, 2))
+    
+    fecha_termino_produccion = fields.Date(string='Fecha de termino de produccion')
 
-    fecha_compromiso_cliente_1 = fields.Date(
-        string = '1 Fecha acordada con el cliente'
-    )
-    fecha_compromiso_cliente_2 = fields.Date(
-        string = '2 Fecha acordada con el cliente'
-    )
-    fecha_compromiso_cliente_3 = fields.Date(
-        string = '3 Fecha acordada con el cliente'
-    )
-    fecha_compromiso_cliente_4 = fields.Date(
-        string = '4 Fecha acordada con el cliente'
-    )    
-
-    pago_compromiso_cliente_1 = fields.Float(
-        string= 'Porcentaje de pago acordado con el cliente',
-        digits=(5, 2),
-    )
-            
-    pago_compromiso_cliente_2 = fields.Float(
-        string= 'Porcentaje de pago acordado con el cliente',
-        digits=(5, 2),
-    )
-    pago_compromiso_cliente_3 = fields.Float(
-        string= 'Porcentaje de pago acordado con el cliente',
-        digits=(5, 2),
-    )
-    pago_compromiso_cliente_4 = fields.Float(
-        string= 'Porcentaje de pago acordado con el cliente',
-        digits=(5, 2),
-    )
-        
-    fecha_termino_produccion = fields.Date(
-        string = 'Fecha de termino de produccion'
-    ) 
-       ## Cliente ///////////////////////////////////////////////////////////////////////////////
+    ## Cliente ------------------------------------------------------------------------------
     total_cliente = fields.Monetary(
-        string= 'Total acordado con el cliente',
-        currency_field='currency_id' 
+        string='Total acordado con el cliente',
+        currency_field='currency_id'
     )
     total_cliente_costo_dolar = fields.Monetary(
-        string= 'Total acordado con el cliente',
-        currency_field='currency_id' 
+        string='Costo del dolar cliente',
+        currency_field='currency_id'
+    )
+    en_dolares = fields.Boolean(
+        string='¿Cotización en dólares?',
+        default=True
     )
 
-    racks_acordados = fields.Integer(
-        string = 'Total de rack acordados con el cliente'
-    )
-    contenedores = fields.Integer(
-        string = 'Total de contenedores'
-    )
-    moneda_cliente = fields.Selection(
-        [
-            ('USD', 'Dólares (USD)'),
-            ('MXN', 'Pesos (MXN)'),
-        ],
-        string='Moneda real de la cotización',
-        default='USD',
-    )
+    racks_acordados = fields.Integer(string='Total de rack acordados con el cliente')
+    contenedores = fields.Integer(string='Total de contenedores')
 
-    ##LLave foranea para lo de clientes %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     cliente_id = fields.Many2one(
-        'res.partner',  
-        string='Cliente',  
-        required=True,  
+        'res.partner',
+        string='Cliente',
+        required=True,
     )
 
+    ## Relaciones One2many ------------------------------------------------------------------
+    actualizacion_ids = fields.One2many('rastreo.pedido_actualizacion', 'pedido_id', string='Actualizaciones')
+    bodegas_ids = fields.One2many('rastreo.bodega_cliente', 'pedido_id', string='Id de la bodega')
+    detalle_cliente_ids = fields.One2many('rastreo.detalle_cliente', 'pedido_id', string='Detalles de los anticipos recibidos del cliente')
+    detalle_proveedor_ids = fields.One2many('rastreo.detalle_proveedor', 'pedido_id', string='Detalles de los anticipos dados al proveedor')
+    detalle_cotizacion_ids = fields.One2many('rastreo.cotizacion_detalle', 'pedido_id', string='Detalles de la cotización')
+    termino_ids = fields.One2many('rastreo.termino', 'pedido_id', string='Términos de Pago')
+    aviso_ids = fields.One2many('rastreo.aviso', 'pedido_id', string='Avisos Activos')
 
-    ##LLave foraneassssss **************************************************
-    actualizacion_ids = fields.One2many(
-        'rastreo.pedido_actualizacion', 
-        'pedido_id',                    
-        string='Actualizaciones',
-    )
-    bodegas_ids = fields.One2many(
-        'rastreo.bodega_cliente', 
-        'pedido_id',                    
-        string='Id de la bodega',
-    )
-    detalle_cliente_ids = fields.One2many(
-        'rastreo.detalle_cliente', 
-        'pedido_id',                    
-        string='Detalles de los anticipos recibidos del cliente',
-    )
-    detalle_proveedor_ids = fields.One2many(
-        'rastreo.detalle_proveedor', 
-        'pedido_id',                    
-        string='Detalles de los anticipos dados al proveedor',
-    )
-    detalle_cotizacion_ids = fields.One2many(
-        'rastreo.cotizacion_detalle', 
-        'pedido_id',                    
-        string='Detalles de la cotización',
-    )
-    termino_ids = fields.One2many(
-        'rastreo.termino', 
-        'pedido_id', 
-        string='Términos de Pago'
-    )
-    aviso_ids = fields.One2many(
-        'rastreo.aviso',
+    etd_ids = fields.One2many(
+        'rastreo.etds',
         'pedido_id',
-        string='Avisos Activos'
+        string='Historial de ETDs'
     )
     eta_ids = fields.One2many(
         'rastreo.etas',
@@ -278,11 +154,27 @@ class rastreo_paquetes(models.Model):
         string='Historial de ETAs'
     )
 
+    ETD = fields.Date(
+        string='Fecha de la Estimated Time of Departure (Más reciente)',
+        compute='_compute_etd_actual',
+        store=True
+    )
     ETA = fields.Date(
         string='Fecha de la Estimated Time of Arrival (Más reciente)',
         compute='_compute_eta_actual',
         store=True
     )
+
+    @api.depends('etd_ids', 'etd_ids.fecha', 'etd_ids.numero')
+    def _compute_etd_actual(self):
+        for record in self:
+            if record.etd_ids:
+                # Obtiene el ETD con el número más alto (último subido)
+                ultimo_etd = record.etd_ids.sorted(key=lambda e: e.numero, reverse=True)[0]
+                record.ETD = ultimo_etd.fecha
+            else:
+                record.ETD = False
+
     @api.depends('eta_ids', 'eta_ids.fecha', 'eta_ids.numero')
     def _compute_eta_actual(self):
         for record in self:
@@ -293,7 +185,6 @@ class rastreo_paquetes(models.Model):
             else:
                 record.ETA = False
 
-    # anticipo
     # =============================================================================================================
     # MÉTODOS CRUD
     # =============================================================================================================
@@ -308,6 +199,7 @@ class rastreo_paquetes(models.Model):
         pedido = self.create({
             'cliente_id': cliente_id,
             'estado': 'fase_inicial',
+            'en_dolares': True,
         })
 
         usd_currency = self.env['res.currency'].search([('name', '=', 'USD')], limit=1)
@@ -317,12 +209,13 @@ class rastreo_paquetes(models.Model):
         cotizacion = self.env['sale.order'].create({
             'partner_id': cliente_id,
             'origin': f'Rastreo pedido #{pedido.id}',
-            'currency_id': usd_currency.id, 
+            'currency_id': usd_currency.id,
         })
 
         pedido.write({
             'sale_order_id': cotizacion.id,
-            'numero_guia': cotizacion.name
+            'numero_guia': cotizacion.name,
+            'en_dolares': True,
         })
 
         self.env['rastreo.pedido_actualizacion'].create({
@@ -332,31 +225,36 @@ class rastreo_paquetes(models.Model):
             'actualizacion_texto': 'Fase inicial comenzada',
             'usuario_id': self.env.user.id,
         })
-        
+
         return pedido.id
-    
+
     @api.model
     def crear_pedido_cotizacion(self, numero, fase):
         if not numero:
             raise UserError("El numero de cotización es obligatorio")
 
         domain = [
-            ('state', 'in', ['draft', 'sent','sale','done']),
+            ('state', 'in', ['draft', 'sent', 'sale', 'done']),
             ('name', '=', numero)
         ]
-                    
-        cotizacion = self.env['sale.order'].search(domain, order='id desc',limit=1)
+
+        cotizacion = self.env['sale.order'].search(domain, order='id desc', limit=1)
 
         if not cotizacion.exists():
-            return  {'error': 'Cotización no encontrada', 'success': False}
+            return {'error': 'Cotización no encontrada', 'success': False}
+
+        es_dolares = (cotizacion.currency_id.name == 'USD')
         texto = ''
+
         if fase == 'fase_inicial':
             pedido = self.create({
                 'sale_order_id': cotizacion.id,
                 'cliente_id': cotizacion.partner_id.id,
                 'numero_guia': cotizacion.name,
                 'estado': 'fase_inicial',
-            })    
+                'en_dolares': es_dolares,
+                'total_cliente': cotizacion.amount_total,
+            })
             texto = 'Fase inicial comenzada'
         elif fase == 'produccion':
             pedido = self.create({
@@ -364,14 +262,15 @@ class rastreo_paquetes(models.Model):
                 'cliente_id': cotizacion.partner_id.id,
                 'numero_guia': cotizacion.name,
                 'estado': 'produccion',
+                'en_dolares': es_dolares,
+                'total_cliente': cotizacion.amount_total,
                 'fecha_compromiso_cliente_1': fields.Date.today(),
-                'fecha_creacion' : fields.Date.today(),
+                'fecha_creacion': fields.Date.today(),
             })
             self.crear_aviso(pedido.id)
-            texto = 'Creación de pedido'            
+            texto = 'Creación de pedido'
         else:
-            return {'success': False, 'error' : 'Fase no existente en el sistema'}
-
+            return {'success': False, 'error': 'Fase no existente en el sistema'}
 
         self.env['rastreo.pedido_actualizacion'].create({
             'pedido_id': pedido.id,
@@ -380,24 +279,24 @@ class rastreo_paquetes(models.Model):
             'actualizacion_texto': texto,
             'usuario_id': self.env.user.id,
         })
-        
+
         return {'success': True}
-    
+
     @api.model
     def eliminar_pedido(self, pedido_id):
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': 'Pedido no encontrado'}
-        
+
         pedido.unlink()
         return {'success': True}
 
     @api.model
-    def cambiar_estado_inicial(self, pedido_id,costoDolar = 10.0, estado=None):
+    def cambiar_estado_inicial(self, pedido_id, costoDolar=10.0, estado=None):
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': 'Pedido no encontrado'}
-        
+
         siguiente_estado = 'produccion'
         if pedido.sale_order_id.exists():
             if pedido.sale_order_id.state in ('draft', 'sent'):
@@ -412,11 +311,11 @@ class rastreo_paquetes(models.Model):
         self.crear_aviso(pedido.id)
 
         return {
-            'success': True, 
-            'id': pedido.id, 
+            'success': True,
+            'id': pedido.id,
             'nuevo_estado': siguiente_estado
         }
-    
+
     @api.model
     def cambiar_estado(self, pedido_id, estado=None):
         pedido = self.browse(pedido_id)
@@ -456,6 +355,7 @@ class rastreo_paquetes(models.Model):
                 siguiente_estado = 'puerto_origen'
 
         elif pedido.estado == 'puerto_origen':
+            # pedido.ETD siempre devuelve el último ETD subido
             if pedido.ETD and hoy >= pedido.ETD:
                 siguiente_estado = 'agua'
 
@@ -505,11 +405,9 @@ class rastreo_paquetes(models.Model):
             'nuevo_estado': siguiente_estado
         }
 
-    
-
-    ## PDFSSSS //////////////////////////////////////////////////
+    ## PDFs ---------------------------------------------------------------------------------
     @api.model
-    def guardar_pdf(self, tipo_documento, pdf, pedido_id,nombre_archivo):
+    def guardar_pdf(self, tipo_documento, pdf, pedido_id, nombre_archivo):
         campos_permitidos = [
             'pdf_contrato_proveedor',
             'pdf_ETD',
@@ -525,16 +423,15 @@ class rastreo_paquetes(models.Model):
             'pdf_evidencia_entregado',
             'pdf_cotizacion_aduana',
         ]
-        #verificacion de campos aaa
         if not pedido_id:
             return {'success': False, 'error': 'Pedido no indicado'}
         if tipo_documento not in campos_permitidos:
-            return {'success': False,'error': 'Campo de PDF no permitido'}
+            return {'success': False, 'error': 'Campo de PDF no permitido'}
         if not pdf:
             return {'success': False, 'error': 'PDF vacío'}
         pedido = self.browse(pedido_id)
         if not pedido.exists():
-            return {'success': False,'error': 'Pedido no encontrado'}
+            return {'success': False, 'error': 'Pedido no encontrado'}
         campo_nombre = f"{tipo_documento}_nombre"
         if campo_nombre not in self._fields:
             return {
@@ -545,12 +442,12 @@ class rastreo_paquetes(models.Model):
 
         base = nombre_archivo.rsplit('.', 1)[0] if nombre_archivo else tipo_documento
         nombre_final = f"{base}_{guia}.pdf"
-        
+
         pedido.write({
             tipo_documento: pdf,
             campo_nombre: nombre_final
         })
-        
+
         field_obj = self._fields.get(tipo_documento)
         nombre_amigable = field_obj.string if field_obj else tipo_documento
 
@@ -569,7 +466,6 @@ class rastreo_paquetes(models.Model):
             'usuario_id': self.env.user.id,
         })
         return {'success': True}
-
 
     @api.model
     def obtener_pdf(self, pedido_id, nombre_pdf):
@@ -593,10 +489,10 @@ class rastreo_paquetes(models.Model):
                 'success': False,
                 'error': 'Campo de PDF no permitido'
             }
-        
+
         pedido = self.browse(pedido_id)
         if not pedido.exists():
-            return {'success': False, 'error': '¨Pedido no encontrado'}
+            return {'success': False, 'error': 'Pedido no encontrado'}
         pdf = getattr(pedido, nombre_pdf, False)
         if isinstance(pdf, bytes):
             pdf = pdf.decode('utf-8')
@@ -613,19 +509,19 @@ class rastreo_paquetes(models.Model):
             'pdf': pdf or False,
             'filename': nombre_documento,
         }
-    
+
     @api.model
     def guardar_terminos(self, tipo_documento, pdf, pedido_id, nombre_archivo, terminos, totalProveedor, invoice, cambio, origen='', destino='', etd=False):
         if not pedido_id:
             return {'success': False, 'error': "Debes indicar un pedido"}
-        
+
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': "El pedido indicado no existe."}
-            
+
         if not terminos or len(terminos) == 0:
             return {
-                'success': False, 
+                'success': False,
                 'error': "Debe haber al menos un término de pago"
             }
 
@@ -638,7 +534,6 @@ class rastreo_paquetes(models.Model):
         vals_pedido = {
             'origen': origen or '',
             'destino': destino or '',
-            'ETD': etd or False,
         }
         if cambio:
             vals_pedido.update({
@@ -646,6 +541,21 @@ class rastreo_paquetes(models.Model):
                 'numero_contrato': invoice,
             })
         pedido.write(vals_pedido)
+
+        # Si se captura un ETD distinto al actual, se guarda como nuevo registro en rastreo.etds
+        if etd and str(etd) != str(pedido.ETD or ''):
+            ultimo_etd = self.env['rastreo.etds'].search(
+                [('pedido_id', '=', pedido.id)],
+                order='numero desc',
+                limit=1
+            )
+            siguiente_num = (ultimo_etd.numero or 0) + 1
+            self.env['rastreo.etds'].create({
+                'pedido_id': pedido.id,
+                'numero': siguiente_num,
+                'texto': 'ETD Inicial' if siguiente_num == 1 else f'ETD #{siguiente_num}',
+                'fecha': etd,
+            })
 
         if hasattr(pedido, 'termino_ids'):
             pedido.termino_ids.unlink()
@@ -658,17 +568,17 @@ class rastreo_paquetes(models.Model):
                     'porcentaje': t.get('porcentaje', 0),
                     'texto': t.get('nombre', f'Término {index}'),
                 })
-            
+
             self.env['rastreo.termino'].create(nuevos_terminos_vals)
         else:
             return {
-                'success': False, 
+                'success': False,
                 'error': "El modelo de pedido no tiene configurado el campo relacional 'termino_ids'."
             }
 
         self.crear_aviso(pedido.id)
         return {'success': True}
-        
+
     @api.model
     def actualizar_pedido(self, pedido_id, detalle_pedido, datos):
         if not pedido_id:
@@ -676,36 +586,66 @@ class rastreo_paquetes(models.Model):
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             raise UserError("El pedido indicado no existe.")
-        
+
         with self.env.cr.savepoint():
-            pedido.write({
+            vals_update = {
                 'racks_acordados': datos.get('racks_acordados') or 0,
                 'forwarder': datos.get('forwarder') or False,
                 'total_cliente': datos.get('total_cliente'),
                 'contenedores': datos.get('contenedores') or 0,
                 'proveedor_id': datos.get('proveedor_id') or False,
                 'total_proveedor_costo_dolar': datos.get('total_proveedor_costo_dolar') or 0.0,
-                'total_cliente_costo_dolar':  datos.get('total_cliente_costo_dolar') or 0.0,
-                'moneda_cliente': datos.get('moneda_cliente') or 'USD',
-                'ETD': datos.get('ETD') or False,
+                'total_cliente_costo_dolar': datos.get('total_cliente_costo_dolar') or 0.0,
                 'CRD': datos.get('CRD') or False,
 
                 'cotizacion_aduana': datos.get('cotizacion_aduana') or 0.0,
                 'salida_aduana': datos.get('salida_aduana') or False,
 
                 'fecha_creacion': datos.get('fecha_creacion') or False,
-                'fecha_termino_produccion' : datos.get('fecha_termino_produccion') or False,
+                'fecha_termino_produccion': datos.get('fecha_termino_produccion') or False,
 
                 'fecha_compromiso_cliente_1': datos.get('fecha_compromiso_cliente_1') or False,
                 'fecha_compromiso_cliente_2': datos.get('fecha_compromiso_cliente_2') or False,
                 'fecha_compromiso_cliente_3': datos.get('fecha_compromiso_cliente_3') or False,
                 'fecha_compromiso_cliente_4': datos.get('fecha_compromiso_cliente_4') or False,
-            })
+            }
+            if 'en_dolares' in datos:
+                vals_update['en_dolares'] = bool(datos.get('en_dolares'))
 
+            pedido.write(vals_update)
+
+            # Sincronización de ETDs (se toma en cuenta el último subido)
+            if 'etds' in datos:
+                etds_data = datos.get('etds') or []
+                pedido.etd_ids.unlink()
+
+                nuevos_etds_vals = []
+                for index, etd_item in enumerate(etds_data, start=1):
+                    fecha_etd = etd_item.get('fecha')
+                    if not fecha_etd:
+                        continue
+                    nuevos_etds_vals.append({
+                        'pedido_id': pedido.id,
+                        'numero': int(etd_item.get('numero') or index),
+                        'texto': etd_item.get('texto') or f'ETD #{index}',
+                        'fecha': fecha_etd,
+                    })
+
+                if nuevos_etds_vals:
+                    self.env['rastreo.etds'].create(nuevos_etds_vals)
+            elif datos.get('ETD') and not pedido.etd_ids:
+                self.env['rastreo.etds'].create({
+                    'pedido_id': pedido.id,
+                    'numero': 1,
+                    'texto': 'ETD Inicial',
+                    'fecha': datos.get('ETD'),
+                })
+
+            # Sincronización de ETAs
             if 'etas' in datos:
                 etas_data = datos.get('etas') or []
                 pedido.eta_ids.unlink()
-                
+
                 nuevas_etas_vals = []
                 for index, eta_item in enumerate(etas_data, start=1):
                     fecha_eta = eta_item.get('fecha')
@@ -717,7 +657,7 @@ class rastreo_paquetes(models.Model):
                         'texto': eta_item.get('texto') or f'ETA #{index}',
                         'fecha': fecha_eta,
                     })
-                
+
                 if nuevas_etas_vals:
                     self.env['rastreo.etas'].create(nuevas_etas_vals)
             elif datos.get('ETA') and not pedido.eta_ids:
@@ -732,12 +672,12 @@ class rastreo_paquetes(models.Model):
             for t in terminos_data:
                 numero_termino = t.get('numero')
                 fecha_nueva = t.get('fecha_compromiso') or False
-                
+
                 termino_rec = self.env['rastreo.termino'].search([
                     ('pedido_id', '=', pedido.id),
                     ('numero', '=', numero_termino)
                 ], limit=1)
-                
+
                 if termino_rec:
                     termino_rec.write({
                         'fecha_compromiso': fecha_nueva
@@ -795,37 +735,17 @@ class rastreo_paquetes(models.Model):
         }
 
     def _calcular_pagos_realizados(self, pedido):
-        moneda_usd = self.env.ref('base.USD', raise_if_not_found=False)
-        company_currency = self.env.company.currency_id
-
-        def _tc(fecha):
-            if not moneda_usd:
-                return 1.0
-            rate = moneda_usd._get_conversion_rate(
-                moneda_usd, company_currency, self.env.company, fecha or fields.Date.today()
-            )
-            return (1.0 / rate) if (rate and rate < 1.0) else (rate or 1.0)
-
         cotizacion = pedido.sale_order_id
         total_cotizacion = cotizacion.amount_total if cotizacion else (pedido.total_cliente or 0.0)
-        moneda_efectiva = pedido.moneda_cliente or 'USD'
 
-        fecha_cot = cotizacion.date_order.date() if (cotizacion and cotizacion.date_order) else (pedido.fecha_creacion or fields.Date.today())
-        precio_dolar_cliente = pedido.total_cliente_costo_dolar or _tc(fecha_cot)
-     
-        if moneda_efectiva == 'USD':
-            total_cliente_usd = total_cotizacion
-            total_cliente_mxn = total_cotizacion * precio_dolar_cliente
-        else:
-            total_cliente_mxn = total_cotizacion
-            total_cliente_usd = (total_cotizacion / precio_dolar_cliente) if precio_dolar_cliente else 0.0
-
+        # Sin conversión de moneda: solo se toma como USD si en_dolares es True
+        total_cliente_usd = total_cotizacion if pedido.en_dolares else 0.0
 
         anticipos_cli = pedido.detalle_cliente_ids
-        pagado_cliente_usd = sum(a.monto_usd for a in anticipos_cli)
+        pagado_cliente_usd = sum(a.monto_usd for a in anticipos_cli) if pedido.en_dolares else 0.0
         pagos_vinculados = anticipos_cli.mapped('account_payment_id').ids
 
-        if cotizacion:
+        if cotizacion and pedido.en_dolares:
             facturas = cotizacion.invoice_ids.filtered(
                 lambda f: f.move_type == 'out_invoice' and f.state == 'posted'
             )
@@ -849,11 +769,8 @@ class rastreo_paquetes(models.Model):
             pagos_directos = self.env['account.payment'].search(domain_pagos) if cotizacion.partner_id else self.env['account.payment']
 
             for pago in (pagos_factura | pagos_directos):
-                tc_p = _tc(pago.date)
                 if pago.currency_id.name == 'USD':
                     pagado_cliente_usd += pago.amount
-                else:
-                    pagado_cliente_usd += (pago.amount / tc_p) if tc_p else 0.0
 
         total_proveedor_usd = pedido.total_proveedor or 0.0
         pagado_proveedor_usd = sum(a.monto_usd for a in pedido.detalle_proveedor_ids)
@@ -1012,10 +929,10 @@ class rastreo_paquetes(models.Model):
             dias_cli = (fecha_cli - hoy).days
             if dias_cli <= 3:
                 monto_esperado_cli = total_cli_usd * (porcentaje_acum_cli / 100.0)
-                if total_cli_usd <= 0 or (pagado_cli_usd + 0.50) < monto_esperado_cli:
+                if not pedido.en_dolares or total_cli_usd <= 0 or (pagado_cli_usd + 0.50) < monto_esperado_cli:
                     monto_tramo_cli = total_cli_usd * (porcentaje_cli / 100.0)
                     severidad_cobro = URGENTE if dias_cli <= 2 else MEDIA
-                    detalle_monto_cli = f" (${monto_tramo_cli:,.2f} USD)" if monto_tramo_cli > 0 else ""
+                    detalle_monto_cli = f" (${monto_tramo_cli:,.2f} USD)" if (pedido.en_dolares and monto_tramo_cli > 0) else ""
 
                     avisos_a_crear.append({
                         'severidad': severidad_cobro,
@@ -1049,7 +966,6 @@ class rastreo_paquetes(models.Model):
             if not res.get('success'):
                 self.crear_aviso(pedido.id)
 
-        
     @api.model
     def listar_pedidos(self, termino_busqueda=None):
         domain = []
@@ -1064,8 +980,8 @@ class rastreo_paquetes(models.Model):
         pedidos = self.search(domain, limit=100)
         lista = []
 
-        kpi_saldo_clientes_mxn = 0.0
         kpi_saldo_clientes_usd = 0.0
+        kpi_total_cotizaciones_usd = 0.0
         kpi_saldo_proveedores_usd = 0.0
 
         moneda_usd = self.env.ref('base.USD', raise_if_not_found=False)
@@ -1080,7 +996,7 @@ class rastreo_paquetes(models.Model):
             return rate or 1.0
 
         for p in pedidos:
-            aviso = self.crear_aviso(p.id)
+            self.crear_aviso(p.id)
             actualizacion = self.env['rastreo.pedido_actualizacion'].search_read(
                 [('pedido_id', '=', p.id)],
                 ['fecha_actualizacion', 'actualizacion_texto'],
@@ -1094,17 +1010,11 @@ class rastreo_paquetes(models.Model):
 
             cotizacion = p.sale_order_id
             total_cotizacion = cotizacion.amount_total if cotizacion else (p.total_cliente or 0.0)
-            moneda_efectiva = p.moneda_cliente or 'USD'
+            es_dolares = bool(p.en_dolares)
 
-            fecha_cot = cotizacion.date_order.date() if (cotizacion and cotizacion.date_order) else (p.fecha_creacion or fields.Date.today())
-            precio_dolar_cliente = p.total_cliente_costo_dolar or _obtener_tc(fecha_cot)
-
-            if moneda_efectiva == 'USD':
-                total_cliente_usd = total_cotizacion
-                total_cliente_mxn = total_cotizacion * precio_dolar_cliente
-            else:
-                total_cliente_mxn = total_cotizacion
-                total_cliente_usd = (total_cotizacion / precio_dolar_cliente) if precio_dolar_cliente else 0.0
+            # Sin conversión de moneda: solo se asignan montos en USD si en_dolares == True
+            total_cliente_usd = total_cotizacion if es_dolares else 0.0
+            total_cliente_mxn = 0.0 if es_dolares else total_cotizacion
 
             anticipos_cliente_mod = p.detalle_cliente_ids
             total_pagos_cliente_usd = sum(a.monto_usd for a in anticipos_cliente_mod)
@@ -1139,16 +1049,13 @@ class rastreo_paquetes(models.Model):
 
                 for pago in pagos_externos:
                     count_pagos_cliente += 1
-                    tc_pago = _obtener_tc(pago.date or fields.Date.today())
                     if pago.currency_id.name == 'USD':
                         total_pagos_cliente_usd += pago.amount
-                        total_pagos_cliente_mxn += pago.amount * tc_pago
                     else:
                         total_pagos_cliente_mxn += pago.amount
-                        total_pagos_cliente_usd += (pago.amount / tc_pago) if tc_pago else 0.0
 
-            saldo_cliente_usd = total_cliente_usd - total_pagos_cliente_usd
-            saldo_cliente_mxn = total_cliente_mxn - total_pagos_cliente_mxn
+            saldo_cliente_usd = (total_cliente_usd - total_pagos_cliente_usd) if es_dolares else 0.0
+            saldo_cliente_mxn = (total_cliente_mxn - total_pagos_cliente_mxn) if not es_dolares else 0.0
 
             anticipos_proveedor = p.detalle_proveedor_ids
             total_anticipos_proveedor_usd = sum(a.monto_usd for a in anticipos_proveedor)
@@ -1162,7 +1069,9 @@ class rastreo_paquetes(models.Model):
                 for linea in cotizacion.order_line:
                     count_lineas_detalle += 1
                     total_racks += linea.product_uom_qty or 0
-                    total_detalle += linea.price_subtotal or 0.0
+                    # Solo se suman costos de cotizaciones en dólares
+                    if es_dolares:
+                        total_detalle += linea.price_subtotal or 0.0
 
             total_proveedor_usd = p.total_proveedor or 0.0
             precio_dolar_proveedor = p.total_proveedor_costo_dolar or _obtener_tc(
@@ -1173,9 +1082,10 @@ class rastreo_paquetes(models.Model):
 
             saldo_proveedor_usd = total_proveedor_usd - total_anticipos_proveedor_usd
 
-            if p.estado != 'fase_inicial':
+            # Solo se suman al KPI las cotizaciones que están en dólares (en_dolares == True)
+            if p.estado != 'fase_inicial' and es_dolares:
                 kpi_saldo_clientes_usd += saldo_cliente_usd
-                kpi_saldo_clientes_mxn += saldo_cliente_mxn
+                kpi_total_cotizaciones_usd += total_cliente_usd
 
             kpi_saldo_proveedores_usd += saldo_proveedor_usd
 
@@ -1199,16 +1109,17 @@ class rastreo_paquetes(models.Model):
                 'cotizacion': {
                     'id': cotizacion.id if cotizacion else False,
                     'nombre': cotizacion.name if cotizacion else '',
+                    'en_dolares': es_dolares,
                     'total': total_cotizacion,
                     'total_usd': total_cliente_usd,
                     'total_mxn': total_cliente_mxn,
-                    'moneda': moneda_efectiva,
+                    'moneda': 'USD' if es_dolares else 'MXN',
                 },
 
                 'anticipos_cliente': {
                     'count': count_pagos_cliente,
-                    'total': total_pagos_cliente_usd if moneda_efectiva == 'USD' else total_pagos_cliente_mxn,
-                    'saldo_cliente': saldo_cliente_usd if moneda_efectiva == 'USD' else saldo_cliente_mxn,
+                    'total': total_pagos_cliente_usd if es_dolares else total_pagos_cliente_mxn,
+                    'saldo_cliente': saldo_cliente_usd if es_dolares else saldo_cliente_mxn,
                     'total_acordado': total_cotizacion,
                     'total_usd': total_pagos_cliente_usd,
                     'total_mxn': total_pagos_cliente_mxn,
@@ -1216,7 +1127,7 @@ class rastreo_paquetes(models.Model):
                     'saldo_cliente_mxn': saldo_cliente_mxn,
                     'total_acordado_usd': total_cliente_usd,
                     'total_acordado_mxn': total_cliente_mxn,
-                    'precio_dolar': precio_dolar_cliente,
+                    'en_dolares': es_dolares,
                 },
 
                 'anticipos_proveedor': {
@@ -1240,8 +1151,8 @@ class rastreo_paquetes(models.Model):
             'lista': lista,
             'kpi': {
                 'cliente': {
-                    'mxn': kpi_saldo_clientes_mxn,
                     'usd': kpi_saldo_clientes_usd,
+                    'total_cotizaciones_usd': kpi_total_cotizaciones_usd,
                 },
                 'proveedor': {
                     'usd': kpi_saldo_proveedores_usd,
@@ -1274,6 +1185,16 @@ class rastreo_paquetes(models.Model):
             for actualizacion in actualizaciones
         ]
 
+        lista_etds = [
+            {
+                'id': e.id,
+                'numero': e.numero,
+                'texto': e.texto or '',
+                'fecha': str(e.fecha) if e.fecha else '',
+            }
+            for e in self.env['rastreo.etds'].search([('pedido_id', '=', pedido_id)], order='numero asc')
+        ]
+
         lista_etas = [
             {
                 'id': e.id,
@@ -1283,6 +1204,7 @@ class rastreo_paquetes(models.Model):
             }
             for e in self.env['rastreo.etas'].search([('pedido_id', '=', pedido_id)], order='numero asc')
         ]
+
         lista_avisos = [
             {
                 'id': av.id,
@@ -1363,7 +1285,7 @@ class rastreo_paquetes(models.Model):
                 ('move_id.ref', 'ilike', cotizacion.name),
             ]) if cotizacion.partner_id else self.env['account.payment']
 
-            pagos_totales = pagos_factura | pagos_directos_filtrados if False else (pagos_factura | pagos_anticipo)
+            pagos_totales = pagos_factura | pagos_anticipo
             moneda_usd = self.env.ref('base.USD', raise_if_not_found=False)
             company_currency = self.env.company.currency_id
 
@@ -1397,7 +1319,7 @@ class rastreo_paquetes(models.Model):
                     'numero': len(lista_pagos_cliente) + 1,
                     'tipo_registro': 'pago',
                     'referencia': pago.name or pago.memo or '',
-                    'monto': monto_usd,
+                    'monto': monto_usd if pago.currency_id.name == 'USD' else monto_mxn,
                     'monto_usd': monto_usd,
                     'precio_dolar': tc_pago,
                     'monto_mxn': monto_mxn,
@@ -1493,17 +1415,13 @@ class rastreo_paquetes(models.Model):
                 'proveedor_id': pedido.proveedor_id.id if pedido.proveedor_id else None,
                 'proveedor_nombre': pedido.proveedor_id.name if pedido.proveedor_id else '',
 
-                'moneda_cliente': pedido.moneda_cliente or 'USD',
-                'total_cliente': (
-                    (cotizacion.amount_total / (pedido.total_cliente_costo_dolar or 1.0))
-                    if (pedido.moneda_cliente == 'MXN' and cotizacion)
-                    else (cotizacion.amount_total if cotizacion else (pedido.total_cliente or 0.0))
-                ),
+                # Sin conversión por tipo de cambio: se devuelve tal cual y se indica si es USD
+                'en_dolares': bool(pedido.en_dolares),
+                'total_cliente': cotizacion.amount_total if cotizacion else (pedido.total_cliente or 0.0),
                 'total_proveedor': pedido.total_proveedor or 0,
                 'total_proveedor_costo_dolar': pedido.total_proveedor_costo_dolar or 0,
                 'total_cliente_costo_dolar': pedido.total_cliente_costo_dolar or 0,
                 'contenedores': pedido.contenedores or 0,
-                'cotizacion_aduana': pedido.cotizacion_aduana or 0,
                 'avisos': lista_avisos,
                 'numero_contrato': pedido.numero_contrato or '',
                 'fecha_creacion': pedido.fecha_creacion or '',
@@ -1515,9 +1433,9 @@ class rastreo_paquetes(models.Model):
                 'origen': pedido.origen or '',
                 'destino': pedido.destino or '',
 
-                'ETA':pedido.ETA or '',
+                'ETA': pedido.ETA or '',
                 'CRD': pedido.CRD or '',
-                'ETD': pedido.ETD or '',               
+                'ETD': pedido.ETD or '',
                 'fecha_termino_produccion': pedido.fecha_termino_produccion or '',
 
                 'fecha_compromiso_cliente_1': pedido.fecha_compromiso_cliente_1 or '',
@@ -1530,8 +1448,6 @@ class rastreo_paquetes(models.Model):
                 'pago_compromiso_cliente_4': pedido.pago_compromiso_cliente_4 or 0.0,
                 'terminos': lista_terminos,
 
-                
-
                 # booleanos
                 'forwarder': bool(pedido.forwarder),
                 'bool_contrato_proveedor': bool(pedido.pdf_contrato_proveedor),
@@ -1542,10 +1458,11 @@ class rastreo_paquetes(models.Model):
                 'pdf_prefactura': bool(pedido.pdf_prefactura),
                 'pdf_aviso': bool(pedido.pdf_aviso),
                 'pdf_flete': bool(pedido.pdf_flete),
-                'pdf_evidencia_entregado':bool(pedido.pdf_evidencia_entregado),
+                'pdf_evidencia_entregado': bool(pedido.pdf_evidencia_entregado),
                 'salida_aduana': bool(pedido.salida_aduana),
-    
+
                 # listas
+                'lista_etds': lista_etds,
                 'lista_etas': lista_etas,
                 'lista_anticipos_proveedor': lista_anticipos_proveedor,
                 'lista_pagos_cliente': lista_pagos_cliente,
@@ -1553,7 +1470,6 @@ class rastreo_paquetes(models.Model):
                 'detalle_racks': lista_cotizacion_detalle,
             }
         }
-
 
     @api.model
     def guardar_terminos_cliente(self, pedido_id, terminos, totalCliente):
@@ -1597,7 +1513,54 @@ class rastreo_paquetes(models.Model):
             return {'success': True}
         except Exception as e:
             return {'success': False, 'error': str(e)}
-        
+
+    @api.model
+    def agregar_etd(self, pedido_id, fecha, texto=''):
+        pedido = self.browse(pedido_id)
+        if not pedido.exists():
+            return {'success': False, 'error': 'Pedido no encontrado'}
+        if not fecha:
+            return {'success': False, 'error': 'La fecha del ETD es obligatoria'}
+
+        ultimo = self.env['rastreo.etds'].search(
+            [('pedido_id', '=', pedido_id)],
+            order='numero desc',
+            limit=1
+        )
+        siguiente_numero = (ultimo.numero or 0) + 1
+
+        nuevo_etd = self.env['rastreo.etds'].create({
+            'pedido_id': pedido.id,
+            'numero': siguiente_numero,
+            'texto': texto or f'ETD #{siguiente_numero}',
+            'fecha': fecha,
+        })
+
+        # Registrar en el historial de actualizaciones
+        ultima_act = self.env['rastreo.pedido_actualizacion'].search(
+            [('pedido_id', '=', pedido_id)],
+            order='numero_actualizacion desc',
+            limit=1
+        )
+        num_act = (ultima_act.numero_actualizacion or 0) + 1
+        self.env['rastreo.pedido_actualizacion'].create({
+            'pedido_id': pedido.id,
+            'numero_actualizacion': num_act,
+            'fecha_actualizacion': datetime.now(),
+            'actualizacion_texto': f'Nuevo ETD #{siguiente_numero} ({texto or "Sin observaciones"})',
+            'usuario_id': self.env.user.id,
+        })
+
+        self.crear_aviso(pedido.id)
+        return {
+            'success': True,
+            'etd': {
+                'id': nuevo_etd.id,
+                'numero': nuevo_etd.numero,
+                'texto': nuevo_etd.texto,
+                'fecha': str(nuevo_etd.fecha),
+            }
+        }
 
     @api.model
     def agregar_eta(self, pedido_id, fecha, texto=''):
@@ -1621,7 +1584,6 @@ class rastreo_paquetes(models.Model):
             'fecha': fecha,
         })
 
-        # Registrar en el historial de actualizaciones
         ultima_act = self.env['rastreo.pedido_actualizacion'].search(
             [('pedido_id', '=', pedido_id)],
             order='numero_actualizacion desc',
@@ -1647,7 +1609,6 @@ class rastreo_paquetes(models.Model):
             }
         }
 
-    
     @api.model
     def guardar_detalle_cotizacion(self, pedido_id):
         pedido = self.browse(pedido_id)
@@ -1667,7 +1628,7 @@ class rastreo_paquetes(models.Model):
         )
         if not bodegas.exists():
             return {'success': False, 'error': 'Bodegas no guardadas'}
-        
+
         detalle = self.env['rastreo.cotizacion_detalle']
         detalle.search([('pedido_id', '=', pedido_id)]).unlink()
 
@@ -1680,11 +1641,9 @@ class rastreo_paquetes(models.Model):
                 'currency_id': currency_id,
                 'cantidad_racks': b.racks_ocupados or 0,
                 'pedido_id': pedido_id
-            })       
+            })
 
         return {'success': True, 'id': pedido_id}
-
-
 
     ############### Buscar la cotización ###########################
     @api.model
@@ -1694,7 +1653,7 @@ class rastreo_paquetes(models.Model):
 
         cotizacion = self.env['sale.order'].search(
             [('state', 'in', ['draft', 'sent', 'sale', 'done']),
-            ('name', '=', termino_busqueda)],
+             ('name', '=', termino_busqueda)],
             order='id desc',
             limit=1,
         )
@@ -1708,26 +1667,15 @@ class rastreo_paquetes(models.Model):
                 order='id desc',
                 limit=1,
             )
-            if rack:
-                lista_productos.append({
-                    'id': linea.product_id.id,
-                    'nombre': linea.product_id.name,
-                    'rack_id': rack.id,
-                    'precio': linea.price_unit,
-                    'unidad': linea.product_uom_id.name,
-                    'cantidad': linea.product_uom_qty,
-                    'subtotal': linea.price_subtotal,
-                })
-            else:
-                lista_productos.append({
-                    'id': linea.product_id.id,
-                    'nombre': linea.product_id.name,
-                    'rack_id': False,
-                    'precio': linea.price_unit,
-                    'unidad': linea.product_uom_id.name,
-                    'cantidad': linea.product_uom_qty,
-                    'subtotal': linea.price_subtotal,
-                })
+            lista_productos.append({
+                'id': linea.product_id.id,
+                'nombre': linea.product_id.name,
+                'rack_id': rack.id if rack else False,
+                'precio': linea.price_unit,
+                'unidad': linea.product_uom_id.name,
+                'cantidad': linea.product_uom_qty,
+                'subtotal': linea.price_subtotal,
+            })
 
         return {
             'success': True,
@@ -1738,16 +1686,17 @@ class rastreo_paquetes(models.Model):
                 'cliente_id': cotizacion.partner_id.id,
                 'total': cotizacion.amount_total,
                 'moneda': cotizacion.currency_id.name,
+                'en_dolares': cotizacion.currency_id.name == 'USD',
                 'fecha': cotizacion.date_order,
             },
             'data': lista_productos,
         }
-    
+
     @api.model
     def guardar_cotizacion_aduana(self, pedido_id, pdf, nombre_archivo, costo_usd, costo_dolar):
         if not pedido_id:
             return {'success': False, 'error': 'Debes indicar un pedido'}
-        
+
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': 'El pedido indicado no existe'}

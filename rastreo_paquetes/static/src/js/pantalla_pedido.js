@@ -5,36 +5,39 @@ import { useService } from "@web/core/utils/hooks";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 
-import { componente_detalle_proveedor } from "./componente_detalle_proveedor"
-import { componente_detalle_racks } from "./componente_detalle_racks"
-import { componente_detalle_cliente } from "./componente_detalle_cliente"
+import { componente_detalle_proveedor } from "./componente_detalle_proveedor";
+import { componente_detalle_racks } from "./componente_detalle_racks";
+import { componente_detalle_cliente } from "./componente_detalle_cliente";
 import { componente_subir_pdf } from "./componente_subir_pdf";
-import { componente_rack_colores_escoger } from "./componente_rack_colores_escoger"; 
-import { componente_terminos_condiciones} from "./componente_terminos_condiciones";
+import { componente_rack_colores_escoger } from "./componente_rack_colores_escoger";
+import { componente_terminos_condiciones } from "./componente_terminos_condiciones";
 import { componente_detalle_eta } from "./componente_detalle_eta";
+import { componente_detalle_etd } from "./componente_detalle_etd";
 import { componente_terminos_cliente } from "./componente_terminos_cliente";
 import { componente_escoger_proveedor } from "./componente_escoger_proveedor";
 import { componente_cotizacion_aduana } from "./componente_cotizacion_aduana";
 import { componente_confirmar_eliminar } from "./componente_confirmar_eliminar";
 
 export class PantallaPedido extends Component {
-    static components = { 
-        componente_detalle_proveedor, 
-        componente_detalle_racks, 
-        componente_detalle_cliente, 
+    static components = {
+        componente_detalle_proveedor,
+        componente_detalle_racks,
+        componente_detalle_cliente,
         componente_subir_pdf,
         componente_rack_colores_escoger,
         componente_terminos_condiciones,
         componente_detalle_eta,
+        componente_detalle_etd,
         componente_terminos_cliente,
         componente_escoger_proveedor,
         componente_confirmar_eliminar,
     };
+
     setup() {
         this.action = useService("action");
         this.orm = useService("orm");
         this.notification = useService("notification");
-        this.dialogService = useService("dialog")
+        this.dialogService = useService("dialog");
         this.state = useState({
             // Valores "Generales"
             pedidoId: 0,
@@ -50,45 +53,46 @@ export class PantallaPedido extends Component {
 
             estado: "",
             cambioRacks: false,
-            
+
             // Listas de detalles
-            detalleRacks:[],
+            detalleRacks: [],
             detalleCliente: [],
             detalleProveedor: [],
             actualizaciones: [],
             terminos: [],
+            listaEtds: [],
             listaEtas: [],
             terminosCliente: [],
 
-            contenedores : 0,
-            
-            //bool de PDF
+            contenedores: 0,
+
+            // bool de PDF
             forwarder: false,
             PDFBL: false,
             PDFPL: false,
             PDFInvoice: false,
-            pdfContratoProveedor:false,
+            pdfContratoProveedor: false,
             pdfFacturaProveedor: false,
             PDFETA: false,
             PDFETD: false,
             pdfPrefactura: false,
-            pdfAviso:false,
+            pdfAviso: false,
             salidaAduana: false,
             pdfCotizacionAduana: false,
 
             // Monedas
+            enDolares: true,
             totalProveedor: 0,
             totalCliente: 0,
             totalAnticiposCliente: 0,
             totalAnticiposProveedor: 0,
-            cotizacionAduana:0,
+            cotizacionAduana: 0,
             cotizacionAduanaCostoDolar: 0,
-    
+
             proveedorCostoDolar: 0,
             clienteCostoDolar: 0,
 
             totalClienteFmt: "$ 0.00",
-            totalClienteMxnFmt: "$ 0.00",
             totalAnticiposClienteFmt: "$ 0.00",
             totalAnticiposClienteMxnFmt: "$ 0.00",
             totalProveedorFmt: "$ 0.00",
@@ -97,44 +101,44 @@ export class PantallaPedido extends Component {
             totalAnticiposProveedorMxnFmt: "$ 0.00",
             balanceClienteMxn: "$ 0.00",
             balanceProveedorMxn: "$ 0.00",
-            
+
             cotizacionAduanaFmt: "$ 0.00",
             cotizacionAduanaMxnFmt: "$ 0.00",
 
-            balanceCliente : "",
+            balanceCliente: "",
             balancePorcentajeProveedor: "",
             balanceProveedor: "",
             balancePorcentajeCliente: "",
 
             numeroContrato: "",
-            
+
             cargando: false,
 
             // fechas
             ETA: "",
             ETD: "",
             CRD: "",
-            fecha_compromiso_proveedor_1 : "",
-            fecha_compromiso_proveedor_3 : "",
-            fecha_compromiso_proveedor_2 : "",
-            fecha_compromiso_proveedor_4 : "",
-            
-            fecha_compromiso_cliente_1 : "",
-            fecha_compromiso_cliente_2 : "",
-            fecha_compromiso_cliente_3 : "",
-            fecha_compromiso_cliente_4 : "",
-            
+            fecha_compromiso_proveedor_1: "",
+            fecha_compromiso_proveedor_2: "",
+            fecha_compromiso_proveedor_3: "",
+            fecha_compromiso_proveedor_4: "",
+
+            fecha_compromiso_cliente_1: "",
+            fecha_compromiso_cliente_2: "",
+            fecha_compromiso_cliente_3: "",
+            fecha_compromiso_cliente_4: "",
         });
+
         onWillStart(async () => {
             if (this.props.action && this.props.action.params) {
                 const pedidoId = this.props.action.params.pedido_id || null;
                 this.state.pedidoId = pedidoId;
-                await this.cargarPedido()
+                await this.cargarPedido();
             }
         });
         this.searchTimeout = null;
     }
- 
+
     async cargarPedido() {
         const pedidoId = this.state.pedidoId;
         this.state.cargando = true;
@@ -153,7 +157,7 @@ export class PantallaPedido extends Component {
             const p = resultado.data;
             const fmt = (n) => {
                 const num = Number(n) || 0;
-                return num.toLocaleString('es-MX', {
+                return num.toLocaleString("es-MX", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                 });
@@ -167,21 +171,22 @@ export class PantallaPedido extends Component {
             };
             const toNum = (n) => Number(n) || 0;
 
-            this.state.guia = p.numero_guia || '';
-            this.state.guiaConfirmada = p.numero_guia || '';
-            this.state.estado = p.estado || '';
+            this.state.guia = p.numero_guia || "";
+            this.state.guiaConfirmada = p.numero_guia || "";
+            this.state.estado = p.estado || "";
             this.state.clienteId = p.cliente_id || 0;
-            this.state.clienteNombre = p.cliente_nombre || '';
+            this.state.clienteNombre = p.cliente_nombre || "";
             this.state.proveedorId = p.proveedor_id || 0;
-            this.state.proveedorNombre = p.proveedor_nombre || '';
+            this.state.proveedorNombre = p.proveedor_nombre || "";
 
-            this.state.origen = p.origen || '';
-            this.state.destino = p.destino || '';
+            this.state.origen = p.origen || "";
+            this.state.destino = p.destino || "";
 
-            this.state.numeroContrato = p.numero_contrato || '';
+            this.state.numeroContrato = p.numero_contrato || "";
             this.state.salidaAduana = !!p.salida_aduana;
+            this.state.enDolares = Boolean(p.en_dolares);
 
-            const totalCliUsd = toNum(p.total_cliente);
+            const totalCli = toNum(p.total_cliente);
             const totalProvUsd = toNum(p.total_proveedor);
             const tcCliente = toNum(p.total_cliente_costo_dolar);
             const tcProveedor = toNum(p.total_proveedor_costo_dolar) || tcCliente;
@@ -189,7 +194,7 @@ export class PantallaPedido extends Component {
             const tcAduana = toNum(p.cotizacion_aduana_costo_dolar) || tcCliente;
 
             this.state.totalProveedor = totalProvUsd.toFixed(2);
-            this.state.totalCliente = totalCliUsd.toFixed(2);
+            this.state.totalCliente = totalCli.toFixed(2);
             this.state.proveedorCostoDolar = tcProveedor;
             this.state.clienteCostoDolar = tcCliente;
             this.state.contenedores = toNum(p.contenedores);
@@ -204,7 +209,7 @@ export class PantallaPedido extends Component {
             this.state.pdfPL = !!p.pdf_PL;
             this.state.pdfInvoice = !!p.pdf_invoice;
             this.state.pdfPrefactura = !!p.pdf_prefactura;
-            
+
             this.state.pdfAviso = !!p.pdf_aviso;
             this.state.pdfFlete = !!p.pdf_flete;
             this.state.pdfEvidenciaEntregado = !!p.pdf_evidencia_entregado;
@@ -212,9 +217,9 @@ export class PantallaPedido extends Component {
             this.state.actualizaciones = (p.actualizaciones || []).map((a) => ({
                 id: a.id,
                 numero_actualizacion: a.numero_actualizacion,
-                fecha: a.fecha || '',
-                texto: a.texto || '',
-                usuario: a.usuario || '',
+                fecha: a.fecha || "",
+                texto: a.texto || "",
+                usuario: a.usuario || "",
             }));
 
             this.state.detalleRacks = (p.detalle_racks || []).map((d, i) => {
@@ -230,7 +235,7 @@ export class PantallaPedido extends Component {
                     costo_rack_raw: costo,
                     costo_rack: fmt(costo),
                     rack_id: d.rack_id || 0,
-                    rack_nombre: d.nombre || '',
+                    rack_nombre: d.nombre || "",
                     cantidad_racks: cantidad,
                     subtotal_raw: subtotal,
                     subtotal: fmt(subtotal),
@@ -245,21 +250,21 @@ export class PantallaPedido extends Component {
                 const monto = toNum(d.monto);
                 const precioDolar = toNum(d.precio_dolar);
                 const montoMxn = toNum(d.monto_mxn) || (monto * precioDolar);
-                totalAnticiposCliente += monto;
+                totalAnticiposCliente += toNum(d.monto_usd) || monto;
                 totalAnticiposClienteMxn += montoMxn;
                 return {
                     crearEditar: "Editar",
                     paymentId: d.payment_id,
                     anticipoId: d.detalle_id || d.anticipo_id || 0,
                     numero: d.numero || (index + 1),
-                    tipo: d.tipo_registro || 'pago',
-                    referencia: d.referencia || '',
-                    factura: d.factura || '',
-                    diario: d.diario || '',
-                    moneda: d.moneda || '',
-                    fechaEdicion: d.fecha_editado || '',
-                    fechaAnticipo: d.fecha || '',
-                    estado: d.estado || '',
+                    tipo: d.tipo_registro || "pago",
+                    referencia: d.referencia || "",
+                    factura: d.factura || "",
+                    diario: d.diario || "",
+                    moneda: d.moneda || "",
+                    fechaEdicion: d.fecha_editado || "",
+                    fechaAnticipo: d.fecha || "",
+                    estado: d.estado || "",
                     monto_raw: monto,
                     monto: fmt(monto),
                     cantidadAnticipo: monto,
@@ -271,7 +276,7 @@ export class PantallaPedido extends Component {
                 };
             });
 
-            this.state.terminos = p.terminos.map((t) => { 
+            this.state.terminos = p.terminos.map((t) => {
                 let cantidadMonto = 0;
                 if (this.state.totalProveedor != 0) {
                     cantidadMonto = (this.state.totalProveedor / 100) * t.porcentaje;
@@ -281,12 +286,12 @@ export class PantallaPedido extends Component {
                     nombre: t.texto || "",
                     porcentaje: t.porcentaje,
                     cantidad: cantidadMonto,
-                    fecha_compromiso: t.fecha_compromiso || "" 
+                    fecha_compromiso: t.fecha_compromiso || "",
                 };
             });
 
             this.state.totalAnticiposCliente = totalAnticiposCliente.toFixed(2);
-            
+
             const anticiposProv = p.lista_anticipos_proveedor || [];
             let totalAnticiposProveedor = 0;
             let totalAnticiposProveedorMxn = 0;
@@ -300,12 +305,12 @@ export class PantallaPedido extends Component {
                 return {
                     anticipoId: d.anticipo_id,
                     numero: d.numero || 0,
-                    fechaEdicion: d.fecha_editado || '',
-                    fechaAnticipo: d.fecha_anticipo || '',
+                    fechaEdicion: d.fecha_editado || "",
+                    fechaAnticipo: d.fecha_anticipo || "",
                     cantidadAnticipo: cantidad,
-                    referencia: d.referencia || '',
+                    referencia: d.referencia || "",
                     journalId: d.journal_id || 0,
-                    journalNombre: d.journal_nombre || '',
+                    journalNombre: d.journal_nombre || "",
                     cantidadAnticipo_fmt: fmt(cantidad),
                     precioDolar: precioDolar,
                     precioDolar_fmt: fmt(precioDolar),
@@ -314,22 +319,20 @@ export class PantallaPedido extends Component {
             });
             this.state.totalAnticiposProveedor = totalAnticiposProveedor.toFixed(2);
 
-            // Totales y balances formateados en USD y MXN
-            const totalClienteMxn = totalCliUsd * tcCliente;
+            // Sin conversión de tipo de cambio en la cotización del cliente
+            const anticiposCliAplicables = this.state.enDolares
+                ? totalAnticiposCliente
+                : totalAnticiposClienteMxn;
+            const balanceC = totalCli - anticiposCliAplicables;
+            const porC = totalCli > 0 ? (anticiposCliAplicables * 100) / totalCli : 0;
+
             const totalProveedorMxn = totalProvUsd * tcProveedor;
             const cotAduanaMxn = cotAduanaUsd * tcAduana;
-
-            const balanceC = totalCliUsd - totalAnticiposCliente;
-            const balanceCMxn = totalClienteMxn - totalAnticiposClienteMxn;
             const balanceP = totalProvUsd - totalAnticiposProveedor;
             const balancePMxn = totalProveedorMxn - totalAnticiposProveedorMxn;
-
-            const porC = totalCliUsd > 0 ? (totalAnticiposCliente * 100) / totalCliUsd : 0;
             const porP = totalProvUsd > 0 ? (totalAnticiposProveedor * 100) / totalProvUsd : 0;
 
-            this.state.totalClienteFmt = fmtMoney(totalCliUsd);
-            this.state.totalClienteMxnFmt = fmtMoney(totalClienteMxn);
-
+            this.state.totalClienteFmt = fmtMoney(totalCli);
             this.state.totalAnticiposClienteFmt = fmtMoney(totalAnticiposCliente);
             this.state.totalAnticiposClienteMxnFmt = fmtMoney(totalAnticiposClienteMxn);
 
@@ -340,7 +343,6 @@ export class PantallaPedido extends Component {
             this.state.totalAnticiposProveedorMxnFmt = fmtMoney(totalAnticiposProveedorMxn);
 
             this.state.balanceCliente = fmtMoney(balanceC);
-            this.state.balanceClienteMxn = fmtMoney(balanceCMxn);
             this.state.balancePorcentajeCliente = fmt(porC) + " %";
 
             this.state.balanceProveedor = fmtMoney(balanceP);
@@ -351,22 +353,29 @@ export class PantallaPedido extends Component {
             this.state.cotizacionAduanaMxnFmt = fmtMoney(cotAduanaMxn);
 
             // Fechas
-            this.state.CRD = p.CRD || '';
-            this.state.fecha_creacion = p.fecha_creacion || '';
-            this.state.ETA = p.ETA || '';
-            this.state.ETD = p.ETD || '';
-            this.state.fecha_termino_produccion = p.fecha_termino_produccion || '';
+            this.state.CRD = p.CRD || "";
+            this.state.fecha_creacion = p.fecha_creacion || "";
+            this.state.ETA = p.ETA || "";
+            this.state.ETD = p.ETD || "";
+            this.state.fecha_termino_produccion = p.fecha_termino_produccion || "";
 
-            this.state.fecha_compromiso_cliente_1 = p.fecha_compromiso_cliente_1 || '';
-            this.state.fecha_compromiso_cliente_2 = p.fecha_compromiso_cliente_2 || '';
-            this.state.fecha_compromiso_cliente_3 = p.fecha_compromiso_cliente_3 || '';
-            this.state.fecha_compromiso_cliente_4 = p.fecha_compromiso_cliente_4 || '';
+            this.state.fecha_compromiso_cliente_1 = p.fecha_compromiso_cliente_1 || "";
+            this.state.fecha_compromiso_cliente_2 = p.fecha_compromiso_cliente_2 || "";
+            this.state.fecha_compromiso_cliente_3 = p.fecha_compromiso_cliente_3 || "";
+            this.state.fecha_compromiso_cliente_4 = p.fecha_compromiso_cliente_4 || "";
+
+            this.state.listaEtds = (p.lista_etds || []).map((e, index) => ({
+                id: e.id || 0,
+                numero: e.numero || (index + 1),
+                fecha: e.fecha || "",
+                texto: e.texto || "",
+            }));
 
             this.state.listaEtas = (p.lista_etas || []).map((e, index) => ({
                 id: e.id || 0,
                 numero: e.numero || (index + 1),
-                fecha: e.fecha || '',
-                texto: e.texto || '',
+                fecha: e.fecha || "",
+                texto: e.texto || "",
             }));
 
             this.state.aviso = p.aviso || [];
@@ -377,29 +386,29 @@ export class PantallaPedido extends Component {
                     numero: 1,
                     nombreDefecto: "Fecha 1",
                     porcentaje: toNum(p.pago_compromiso_cliente_1),
-                    fecha: p.fecha_compromiso_cliente_1 || '',
-                    campoFecha: 'fecha_compromiso_cliente_1',
+                    fecha: p.fecha_compromiso_cliente_1 || "",
+                    campoFecha: "fecha_compromiso_cliente_1",
                 },
                 {
                     numero: 2,
                     nombreDefecto: "Anticipo 2",
                     porcentaje: toNum(p.pago_compromiso_cliente_2),
-                    fecha: p.fecha_compromiso_cliente_2 || '',
-                    campoFecha: 'fecha_compromiso_cliente_2',
+                    fecha: p.fecha_compromiso_cliente_2 || "",
+                    campoFecha: "fecha_compromiso_cliente_2",
                 },
                 {
                     numero: 3,
                     nombreDefecto: "Anticipo 3",
                     porcentaje: toNum(p.pago_compromiso_cliente_3),
-                    fecha: p.fecha_compromiso_cliente_3 || '',
-                    campoFecha: 'fecha_compromiso_cliente_3',
+                    fecha: p.fecha_compromiso_cliente_3 || "",
+                    campoFecha: "fecha_compromiso_cliente_3",
                 },
                 {
                     numero: 4,
                     nombreDefecto: "Balance",
                     porcentaje: toNum(p.pago_compromiso_cliente_4),
-                    fecha: p.fecha_compromiso_cliente_4 || '',
-                    campoFecha: 'fecha_compromiso_cliente_4',
+                    fecha: p.fecha_compromiso_cliente_4 || "",
+                    campoFecha: "fecha_compromiso_cliente_4",
                 },
             ];
 
@@ -418,7 +427,6 @@ export class PantallaPedido extends Component {
                         campoFecha: item.campoFecha,
                     };
                 });
-         
         } catch (e) {
             this.notification.add("Error al cargar el pedido", { type: "danger" });
             console.log(e);
@@ -427,8 +435,7 @@ export class PantallaPedido extends Component {
         }
     }
 
-    async onClickCambiarEstado(){
-
+    async onClickCambiarEstado() {
         this.dialogService.add(ConfirmationDialog, {
             title: _t("¿Estás seguro?"),
             body: _t("Esta acción no se podra deshacer"),
@@ -439,14 +446,14 @@ export class PantallaPedido extends Component {
                 return;
             },
         });
-       
     }
+
     async onClickRegresar() {
         await this.onGuardarDetalleGeneral();
         await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
     }
 
-    async cambiarEstado(){
+    async cambiarEstado() {
         const pedidoId = this.state.pedidoId;
         this.state.cargando = true;
         try {
@@ -456,32 +463,26 @@ export class PantallaPedido extends Component {
                 [pedidoId]
             );
             this.state.pedido = resultado.data ?? resultado;
-            if(resultado.success){
-                await this.cargarPedido()
-            }else{
+            if (resultado.success) {
+                await this.cargarPedido();
+            } else {
                 this.notification.add("Faltan Datos para cambiar el estado", { type: "warning" });
             }
-        }catch(e){
-            console.log(e)
+        } catch (e) {
+            console.log(e);
         } finally {
             this.state.cargando = false;
         }
     }
 
-  
-    async autoGuardado(){
-        await onClickGuardar;
-    }
-
     async onClickGuardar() {
-        await this.guardarDetalleGeneral();
+        await this.onGuardarDetalleGeneral();
     }
 
-
-    async onEditarDetalleRacks(r) {    
+    async onEditarDetalleRacks(r) {
         const fila = r || {
             numero: this.state.detalleRacks.length + 1,
-            rackNombre: '',
+            rackNombre: "",
             rackId: false,
             precioUnitario: 0,
             cantidadRacks: 1,
@@ -492,19 +493,19 @@ export class PantallaPedido extends Component {
         };
         fila.pedidoId = this.state.pedidoId;
         this.dialogService.add(componente_detalle_racks, {
-                title: fila.numero === 0 ? _t("Nuevo Rack") : _t("Editar Rack"),
-                objeto: fila,
-                confirm: async (rEditado) => {
-                    this.state.cambioRacks = true;
-                    if(rEditado.numero == 0){
-                        rEditado.numero = this.state.detalleRacks.length;
-                        this.state.detalleRacks.push(rEditado);
-                    }else{
-                        this.state.detalleRacks[rEditado.numero - 1] = rEditado;
-                    }
-                    this.state.detalleRacks = [...this.state.detalleRacks];
-                },
-                cancel: () => {}
+            title: fila.numero === 0 ? _t("Nuevo Rack") : _t("Editar Rack"),
+            objeto: fila,
+            confirm: async (rEditado) => {
+                this.state.cambioRacks = true;
+                if (rEditado.numero == 0) {
+                    rEditado.numero = this.state.detalleRacks.length;
+                    this.state.detalleRacks.push(rEditado);
+                } else {
+                    this.state.detalleRacks[rEditado.numero - 1] = rEditado;
+                }
+                this.state.detalleRacks = [...this.state.detalleRacks];
+            },
+            cancel: () => {},
         });
     }
 
@@ -551,16 +552,15 @@ export class PantallaPedido extends Component {
                 r.colorId = colorSeleccionado.id;
                 r.colorHex = colorSeleccionado.color_hex;
                 r.colorClave = colorSeleccionado.clave;
-                
+
                 this.state.cambioRacks = true;
                 this.state.detalleRacks = [...this.state.detalleRacks];
-                
+
                 this.notification.add("Color actualizado correctamente.", { type: "success" });
             },
-            cancel: () => {}
+            cancel: () => {},
         });
     }
-
 
     async onEditarDetalleProveedor(d) {
         const esCargar = d === "cargar";
@@ -593,6 +593,48 @@ export class PantallaPedido extends Component {
             objeto: objetoModal,
             confirm: async () => {
                 await this.cargarPedido();
+            },
+            cancel: () => {},
+        });
+    }
+
+    async onEditarDetalleEtd(etd) {
+        const esCrear = !etd;
+        const objetoModal = esCrear
+            ? {
+                crearEditar: "Crear",
+                id: 0,
+                pedidoId: this.state.pedidoId,
+                numero: this.state.listaEtds.length + 1,
+                fecha: "",
+                texto: "",
+            }
+            : {
+                ...etd,
+                crearEditar: "Editar",
+                pedidoId: this.state.pedidoId,
+            };
+
+        this.dialogService.add(componente_detalle_etd, {
+            title: esCrear ? _t("Agregar Nuevo ETD") : _t("Editar ETD"),
+            objeto: objetoModal,
+            confirm: async (etdGuardado) => {
+                if (esCrear) {
+                    await this.cargarPedido();
+                } else {
+                    const idx = this.state.listaEtds.findIndex(
+                        (item) => item.numero === etdGuardado.numero
+                    );
+                    if (idx !== -1) {
+                        this.state.listaEtds[idx] = {
+                            ...this.state.listaEtds[idx],
+                            fecha: etdGuardado.fecha,
+                            texto: etdGuardado.texto,
+                        };
+                        this.state.listaEtds = [...this.state.listaEtds];
+                    }
+                    await this.onGuardarDetalleGeneral();
+                }
             },
             cancel: () => {},
         });
@@ -638,7 +680,7 @@ export class PantallaPedido extends Component {
             },
             cancel: () => {},
         });
-    }   
+    }
 
     async onVerificarForwarder(ev) {
         const valorAnterior = this.state.forwarder;
@@ -684,7 +726,6 @@ export class PantallaPedido extends Component {
         });
     }
 
-
     async onVerificarFecha(ev) {
         const campo = ev.target.dataset.field;
         const nuevoValor = ev.target.value;
@@ -716,8 +757,8 @@ export class PantallaPedido extends Component {
         });
     }
 
-    async onCambiarCotizacion (){
-        const guiaActual = this.state.guia; 
+    async onCambiarCotizacion() {
+        const guiaActual = this.state.guia;
 
         const guiaConfirmada = this.state.guiaConfirmada;
         if (!guiaConfirmada) {
@@ -732,135 +773,130 @@ export class PantallaPedido extends Component {
                     const resultado = await this.orm.call(
                         "rastreo.pedido",
                         "buscar_cotizacion",
-                        [guiaActual] 
+                        [guiaActual]
                     );
-                    if(resultado.success){
+                    if (resultado.success) {
                         const c = resultado.cotizacion_info;
-                        this.state.guiaActual =  c.nombre;         
+                        this.state.guiaActual = c.nombre;
                         this.state.clienteNombre = c.cliente;
                         this.state.clienteId = c.cliente_id;
                         this.state.totalCliente = c.total;
+                        this.state.enDolares = Boolean(c.en_dolares);
                         this.state.fechaCreacion = c.fecha;
                         const l = resultado.data;
-                        this.state.detalleRacks = l.map((d,i)=> {
-                            return{
+                        this.state.detalleRacks = l.map((d, i) => {
+                            return {
                                 clave: d.codigo,
                                 numero: i + 1,
-                                costo_rack: d.precio, 
+                                costo_rack: d.precio,
                                 rack_id: d.rack_id,
                                 rack_nombre: d.nombre,
                                 cantidad_racks: d.cantidad,
-                                total: d.subtotal
-                            }
-                        })
-                        this.state.cambioRacks = true; 
-                        this.notification.add("Cotización cambiada Exitosamente",{ type: "success" });               
+                                total: d.subtotal,
+                            };
+                        });
+                        this.state.cambioRacks = true;
+                        this.notification.add("Cotización cambiada Exitosamente", { type: "success" });
                     }
                 } catch (error) {
-                    this.notification.add("Hubo un error",{ type: "danger" });
+                    this.notification.add("Hubo un error", { type: "danger" });
                 } finally {
                     this.state.cargando = false;
-                    this.state.guiaActual = guiaActual; 
+                    this.state.guiaActual = guiaActual;
                 }
             },
             cancel: () => {
-                console.log(this.state.guia , guiaConfirmada)
-                this.state.guia = guiaConfirmada; 
-                return 
+                this.state.guia = guiaConfirmada;
+                return;
             },
         });
     }
-    
-    async onGuardarDetalleGeneral(){
-        if(!this.state.pedidoId){
-            return
+
+    async onGuardarDetalleGeneral() {
+        if (!this.state.pedidoId) {
+            return;
         }
 
         const datos = {
             cliente_id: this.state.clienteId,
             proveedor_id: this.state.proveedorId || false,
-
-
             cambio_racks: this.state.cambioRacks,
 
-            //bool de PDF
             forwarder: this.state.forwarder,
             salida_aduana: this.state.salidaAduana,
 
             pdf_BL: this.state.pdf_BL,
             pdf_PL: this.state.pdf_PL,
             pdf_invoice: this.state.pdf_invoice,
-            pdf_contrato_proveedor:this.state.pdfContratoProveedor,
+            pdf_contrato_proveedor: this.state.pdfContratoProveedor,
             pdfFacturaProveedor: this.state.pdfFacturaProveedor,
 
+            en_dolares: Boolean(this.state.enDolares),
             total_proveedor: this.state.totalProveedor,
             total_cliente: this.state.totalCliente,
-            
-            total_proveedor_costo_dolar:this.state.proveedorCostoDolar,
+
+            total_proveedor_costo_dolar: this.state.proveedorCostoDolar,
             total_cliente_costo_dolar: this.state.clienteCostoDolar,
 
-            contenedores : this.state.contenedores,
+            contenedores: this.state.contenedores,
             racks_acordados: 0,
             CRD: this.state.CRD,
-            fecha_creacion : this.state.fecha_creacion,
-            ETD : this.state.ETD,
+            fecha_creacion: this.state.fecha_creacion,
+            etds: this.state.listaEtds,
             etas: this.state.listaEtas,
             fecha_termino_produccion: this.state.fecha_termino_produccion,
-           
-            fecha_compromiso_cliente_1:this.state.fecha_compromiso_cliente_1,
-            fecha_compromiso_cliente_2:this.state.fecha_compromiso_cliente_2,
-            fecha_compromiso_cliente_3:this.state.fecha_compromiso_cliente_3,
-            fecha_compromiso_cliente_4:this.state.fecha_compromiso_cliente_4,
+
+            fecha_compromiso_cliente_1: this.state.fecha_compromiso_cliente_1,
+            fecha_compromiso_cliente_2: this.state.fecha_compromiso_cliente_2,
+            fecha_compromiso_cliente_3: this.state.fecha_compromiso_cliente_3,
+            fecha_compromiso_cliente_4: this.state.fecha_compromiso_cliente_4,
 
             terminos: this.state.terminos,
-        }
+        };
         const pedido_id = this.state.pedidoId;
-        const detalle_pedido = this.state.detalleRacks.map(d => ({
+        const detalle_pedido = this.state.detalleRacks.map((d) => ({
             ...d,
-            color_id: d.colorId || false
+            color_id: d.colorId || false,
         }));
 
         try {
             const resultado = await this.orm.call(
                 "rastreo.pedido",
                 "actualizar_pedido",
-                [ pedido_id, 
-                detalle_pedido, 
-                datos] 
+                [pedido_id, detalle_pedido, datos]
             );
-            if(resultado.success){
-                this.notification.add("Información guardada Exitosamente",{ type: "success" });  
-                
+            if (resultado.success) {
+                this.notification.add("Información guardada Exitosamente", { type: "success" });
             }
-            await this.cargarPedido()
+            await this.cargarPedido();
         } catch (e) {
-            this.notification.add("Hubo un error",{ type: "danger" });     
-            console.log(e) 
+            this.notification.add("Hubo un error", { type: "danger" });
+            console.log(e);
         } finally {
             this.state.cargando = false;
-        }        
+        }
     }
-    async verPDF(documentoNombre){
-        if(!documentoNombre){
+
+    async verPDF(documentoNombre) {
+        if (!documentoNombre) {
             return;
         }
         const objeto = {
-            pedidoId:       this.state.pedidoId,
-            documentoNombre:documentoNombre
-        }
-        this.dialogService.add(componente_subir_pdf,  {
+            pedidoId: this.state.pedidoId,
+            documentoNombre: documentoNombre,
+        };
+        this.dialogService.add(componente_subir_pdf, {
             title: "Confirmación",
             objeto: objeto,
-            confirm: async (documento) => {
-                await this.cargarPedido()
+            confirm: async () => {
+                await this.cargarPedido();
             },
-            cancel: () => {
-            }
+            cancel: () => {},
         });
     }
 
-    async terminosCondiciones(documentoNombre){
-        if(!documentoNombre){
+    async terminosCondiciones(documentoNombre) {
+        if (!documentoNombre) {
             return;
         }
         const objeto = {
@@ -881,11 +917,17 @@ export class PantallaPedido extends Component {
                 if (datosExtra) {
                     this.state.origen = datosExtra.origen ?? this.state.origen;
                     this.state.destino = datosExtra.destino ?? this.state.destino;
-                    this.state.ETD = datosExtra.ETD ?? this.state.ETD;
+                    if (datosExtra.ETD && datosExtra.ETD !== this.state.ETD) {
+                        await this.orm.call("rastreo.pedido", "agregar_etd", [
+                            this.state.pedidoId,
+                            datosExtra.ETD,
+                            "ETD desde términos de proveedor",
+                        ]);
+                    }
                 }
                 await this.onGuardarDetalleGeneral();
             },
-            cancel: () => {}
+            cancel: () => {},
         });
     }
 
@@ -901,19 +943,19 @@ export class PantallaPedido extends Component {
         });
     }
 
-    async terminosCondicionesCliente(){
+    async terminosCondicionesCliente() {
         const objeto = {
             pedidoId: this.state.pedidoId,
             totalCliente: this.state.totalCliente,
-            terminos: this.state.terminosCliente || [], 
-        }
+            terminos: this.state.terminosCliente || [],
+        };
         this.dialogService.add(componente_terminos_cliente, {
             title: "Términos de Pago Cliente",
             objeto: objeto,
             confirm: async () => {
                 await this.cargarPedido();
             },
-            cancel: () => {}
+            cancel: () => {},
         });
     }
 
@@ -925,7 +967,7 @@ export class PantallaPedido extends Component {
         if (nuevoValor === valorAnterior) {
             return;
         }
-        
+
         this.dialogService.add(ConfirmationDialog, {
             title: _t("¿Estás seguro?"),
             body: _t("¿Estás seguro de cambiar la fecha de este término? La fecha anterior es: ") + (valorAnterior || "Ninguna"),
@@ -938,7 +980,6 @@ export class PantallaPedido extends Component {
             },
         });
     }
-
 
     async onVerificarFechaTerminoCliente(index, ev) {
         const nuevoValor = ev.target.value;
@@ -983,6 +1024,7 @@ export class PantallaPedido extends Component {
             cancel: () => {},
         });
     }
+
     onClickEliminarPedido() {
         if (!this.state.pedidoId) {
             return;
@@ -997,36 +1039,36 @@ export class PantallaPedido extends Component {
         });
     }
 
-async eliminarPedido() {
-    const pedidoId = this.state.pedidoId;
-    this.state.cargando = true;
-    try {
-        const resultado = await this.orm.call(
-            "rastreo.pedido",
-            "eliminar_pedido",
-            [pedidoId]
-        );
-
-        if (resultado && resultado.success) {
-            this.notification.add("Pedido eliminado correctamente", {
-                type: "success",
-            });
-            await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
-        } else {
-            this.notification.add(
-                resultado?.error || "No se pudo eliminar el pedido",
-                { type: "danger" }
+    async eliminarPedido() {
+        const pedidoId = this.state.pedidoId;
+        this.state.cargando = true;
+        try {
+            const resultado = await this.orm.call(
+                "rastreo.pedido",
+                "eliminar_pedido",
+                [pedidoId]
             );
+
+            if (resultado && resultado.success) {
+                this.notification.add("Pedido eliminado correctamente", {
+                    type: "success",
+                });
+                await this.action.doAction("rastreo_paquetes.action_pantalla_principal");
+            } else {
+                this.notification.add(
+                    resultado?.error || "No se pudo eliminar el pedido",
+                    { type: "danger" }
+                );
+            }
+        } catch (e) {
+            console.error(e);
+            this.notification.add("Error al eliminar el pedido", {
+                type: "danger",
+            });
+        } finally {
+            this.state.cargando = false;
         }
-    } catch (e) {
-        console.error(e);
-        this.notification.add("Error al eliminar el pedido", {
-            type: "danger",
-        });
-    } finally {
-        this.state.cargando = false;
     }
-}
 }
 
 PantallaPedido.template = "rastreo_paquetes.pantalla_pedido";

@@ -31,6 +31,14 @@
                         Cotizacion: <span class="odoo-highlight"><t t-esc="state.guia"/></span>
                     </h3>
                 </div>
+                        <label class="odoo-check-inline" for="oncambiarModena">
+                                    <span>Cotización en Dolares </span>
+                                    <input type="checkbox"
+                                        id="oncambiarModena"
+                                        class="odoo-checkbox"
+                                        t-att-checked="state.enDolares"
+                                        t-on-change="(ev) => this.oncambiarModena(ev)" />
+                    </label>
 
                 <button class="odoo-btn odoo-btn-primary" t-on-click="onGuardarCotizacion">
                     <i class="fa fa-save"/> Guardar en Cotización
@@ -132,16 +140,8 @@
                         </div>
 
                         <div class="odoo-field-croquis">
-                            <label class="odoo-label-croquis">Altura (Niveles):</label>
-                            <input type="number" class="odoo-input"
-                                   placeholder="Niveles"
-                                   t-model="state.alturaBodega"
-                                   t-on-change="onCalcular"/>
-                        </div>
-
-                        <div class="odoo-field-croquis">
                             <label class="odoo-label-croquis">Ancho (M):</label>
-                            <input type="number" class="odoo-input"
+                            <input type="number" step="0.01" class="odoo-input"
                                    placeholder="m"
                                    t-model="state.anchoBodega"
                                    t-on-change="onCalcular"/>
@@ -149,20 +149,145 @@
 
                         <div class="odoo-field-croquis">
                             <label class="odoo-label-croquis">Largo (M):</label>
-                            <input type="number" class="odoo-input"
+                            <input type="number" step="0.01" class="odoo-input"
                                    placeholder="m"
                                    t-model="state.largoBodega"
                                    t-on-change="onCalcular"/>
                         </div>
 
-                        <!-- SUB-CARD: SEPARACIONES -->
+                        <!-- SELECTOR VISUAL DE TIPO DE TECHO (EXCLUSIVO) -->
+                        <div class="odoo-field-croquis" style="flex-direction: column; align-items: stretch; gap: 0.45rem;">
+                            <label class="odoo-label-croquis" style="margin-bottom: 0;">Tipo de techo:</label>
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+                                <!-- Botón 1: Plano -->
+                                <button type="button"
+                                        t-on-click="() => this.onSeleccionarTipoTecho('plano')"
+                                        t-att-style="state.tipoTecho === 'plano'
+                                            ? 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer;'
+                                            : 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.8rem; cursor: pointer;'">
+                                    <svg width="36" height="24" viewBox="0 0 36 24" fill="none">
+                                        <path d="M5 7 H31 M7 7 V21 H29 V7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <span>Plano</span>
+                                </button>
+
+                                <!-- Botón 2: Con caída -->
+                                <button type="button"
+                                        t-on-click="() => this.onSeleccionarTipoTecho('caida')"
+                                        t-att-style="state.tipoTecho === 'caida'
+                                            ? 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer;'
+                                            : 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.8rem; cursor: pointer;'">
+                                    <svg width="36" height="24" viewBox="0 0 36 24" fill="none">
+                                        <path d="M5 5 L31 12 M7 6 V21 H29 V11.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <span>Con caída</span>
+                                </button>
+
+                                <!-- Botón 3: En triángulo -->
+                                <button type="button"
+                                        t-on-click="() => this.onSeleccionarTipoTecho('triangulo')"
+                                        t-att-style="state.tipoTecho === 'triangulo'
+                                            ? 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer;'
+                                            : 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0.5rem 0.35rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 8px; font-weight: 500; font-size: 0.8rem; cursor: pointer;'">
+                                    <svg width="36" height="24" viewBox="0 0 36 24" fill="none">
+                                        <path d="M4 11 L18 4 L32 11 M7 9.8 V21 H29 V9.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <span>En triángulo</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- MEDIDAS SEGÚN TIPO DE TECHO -->
+                        <t t-if="state.tipoTecho === 'plano'">
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Altura de la bodega (M):</label>
+                                <input type="number" step="0.1" class="odoo-input"
+                                       placeholder="m"
+                                       t-model="state.alturaBodega"
+                                       t-on-change="() => this.onAlturaTechoChange()"/>
+                            </div>
+                        </t>
+
+                        <t t-if="state.tipoTecho === 'caida'">
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Altura Máxima (M):</label>
+                                <input type="number" step="0.1" class="odoo-input"
+                                       placeholder="m"
+                                       t-model="state.alturaBodega"
+                                       t-on-change="() => this.onAlturaTechoChange()"/>
+                            </div>
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Altura Mínima (M):</label>
+                                <input type="number" step="0.1" class="odoo-input"
+                                       placeholder="m"
+                                       t-model="state.alturaBaja"
+                                       t-on-change="() => this.onAlturaTechoChange()"/>
+                            </div>
+                        </t>
+
+                        <t t-if="state.tipoTecho === 'triangulo'">
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Altura al Centro (M):</label>
+                                <input type="number" step="0.1" class="odoo-input"
+                                       placeholder="m"
+                                       t-model="state.alturaBodega"
+                                       t-on-change="() => this.onAlturaTechoChange()"/>
+                            </div>
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Altura en Orillas (M):</label>
+                                <input type="number" step="0.1" class="odoo-input"
+                                       placeholder="m"
+                                       t-model="state.alturaBaja"
+                                       t-on-change="() => this.onAlturaTechoChange()"/>
+                            </div>
+                        </t>
+
+                        <!-- ORIENTACIÓN (SOLO PARA CAÍDA Y TRIÁNGULO) -->
+                        <t t-if="state.tipoTecho === 'caida' or state.tipoTecho === 'triangulo'">
+                            <div class="odoo-field-croquis">
+                                <label class="odoo-label-croquis">Orientación del techo:</label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; width: 100%;">
+                                    <button type="button"
+                                            t-on-click="() => this.onSeleccionarOrientacionTecho('largo')"
+                                            t-att-style="state.orientacionTecho === 'largo'
+                                                ? 'padding: 0.4rem 0.5rem; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;'
+                                                : 'padding: 0.4rem 0.5rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; font-weight: 500; font-size: 0.82rem; cursor: pointer;'">
+                                        A lo largo
+                                    </button>
+                                    <button type="button"
+                                            t-on-click="() => this.onSeleccionarOrientacionTecho('ancho')"
+                                            t-att-style="state.orientacionTecho === 'ancho'
+                                                ? 'padding: 0.4rem 0.5rem; border: 2px solid #2563eb; background: #eff6ff; color: #1d4ed8; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;'
+                                                : 'padding: 0.4rem 0.5rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; font-weight: 500; font-size: 0.82rem; cursor: pointer;'">
+                                        A lo ancho
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+
+                        <div class="odoo-field-croquis">
+                            <label class="odoo-label-croquis">Altura a Vigas (M):</label>
+                            <input type="number" step="0.01" class="odoo-input"
+                                   placeholder="m"
+                                   t-model="state.alturaViga"
+                                   t-on-change="() => this.onAlturaTechoChange()"/>
+                        </div>
+
+                        <div class="odoo-field-croquis">
+                            <label class="odoo-label-croquis">Altura al Aire (M):</label>
+                            <input type="number" step="0.01" class="odoo-input"
+                                   placeholder="m"
+                                   t-model="state.alturaAire"
+                                   t-on-change="() => this.onAlturaTechoChange()"/>
+                        </div>
+
+
                         <div class="cc-card">
                             <div class="cc-card-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                                     <span class="cc-badge-dot"></span>
                                     <span>Separaciones:</span>
                                 </div>
-
                             </div>
 
                             <div class="odoo-field-croquis">
@@ -303,7 +428,6 @@
                                 <span class="cc-badge-dot"></span>
                                 <span>Otros Datos</span>
                             </div>
- 
                         </div>
                         <div class="odoo-field">
                             <label class="odoo-label">Ubicación de la bodega:</label>
@@ -406,15 +530,22 @@
                                 sepParedDer="state.sepParedDer"
                                 almacenaje="state.rackSeleccionadoAlmacenaje"
                                 colorRack="state.colorSeleccionado"
+                                niveles="state.nivelesCalculados"
                                 tieneEntrada="state.tieneEntrada"
                             />
                         </div>
                     </div>
+
                     <div class="cc-card cc-card-results">
                         <h3 class="cc-card-title">
                             <span class="cc-badge-dot cc-badge-accent"></span>
                             Resultados: <t t-esc="state.bodegaNombre or 'Bodega Actual'"/>
                         </h3>
+
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Niveles calculados por altura:</span>
+                            <span class="odoo-result-value" t-esc="state.nivelesDisplay or '0'"/>
+                        </div>
 
                         <div class="odoo-result-row">
                             <span class="odoo-result-label">Racks en cuadrícula:</span>
@@ -467,7 +598,8 @@
                             <span class="odoo-result-label">Almacenaje Total (Ton):</span>
                             <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.almacenajeToneladaDisplay"/>
                         </div>
-                    </div></div>
+                    </div>
+                </div>
 
             </div>
         </div>

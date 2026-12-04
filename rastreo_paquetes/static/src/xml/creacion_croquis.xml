@@ -97,8 +97,8 @@
 
             <div t-if="layout.valido" class="cc-croquis-legend">
                 <span>
-                    <b t-esc="props.porAncho"/> × <b t-esc="props.porLargo"/> × <b t-esc="props.alturaBodega"/>
-                    <t t-if="props.tieneEntrada"> (- <b t-esc="(props.porAncho &gt;= 2 ? 2 : 1) * props.alturaBodega"/> entrada)</t>
+                    <b t-esc="props.porAncho"/> × <b t-esc="props.porLargo"/> × <b t-esc="props.niveles"/>
+                    <t t-if="props.tieneEntrada"> (- <b t-esc="(props.porAncho &gt;= 2 ? 2 : 1) * props.niveles"/> entrada)</t>
                     = <b t-esc="props.racksBase"/> racks
                     <t t-if="props.totalRacks &gt; props.racksBase">
                         (+ <b t-esc="props.totalRacks - props.racksBase"/> adicionales = <b t-esc="props.totalRacks"/> total)

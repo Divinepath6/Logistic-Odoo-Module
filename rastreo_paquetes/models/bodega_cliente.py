@@ -22,9 +22,17 @@ class rastreo_bodega_cliente(models.Model):
     ubicacion = fields.Char(
         string='Ubicación de la bodega',
     )
+    fecha_vencimiento = fields.Date(
+        string='fecha_vencimiento',
+        default=False
+    )
+    en_dolares = fields.Boolean(
+        string='Si la cotizacion esta hecha en dolares',
+        default=True,
+    )
 
     @api.model
-    def guardar_bodega(self, pedido_id, ubicacion, bodegas, guardar_cotizacion, en_dolares=True, con_iva=True):
+    def guardar_bodega(self, pedido_id, ubicacion, fecha_vencimiento, bodegas, guardar_cotizacion, en_dolares=True, con_iva=True):
         if not pedido_id:
             raise UserError("Bodega: Debes indicar un pedido")
 
@@ -84,6 +92,8 @@ class rastreo_bodega_cliente(models.Model):
                 bodega_cliente = self.create({
                     'ubicacion': ubicacion or '',
                     'pedido_id': pedido.id,
+                    'fecha_vencimiento': fecha_vencimiento or False,
+                    'en_dolares' : en_dolares,
                 })
 
             Bodega = self.env['rastreo.bodega']
@@ -101,6 +111,10 @@ class rastreo_bodega_cliente(models.Model):
 
                 color_bodega_id = int(b.get('color_id')) if b.get('color_id') else False
                 tiene_entrada = bool(b.get('entrada') or b.get('tiene_entrada'))
+                tipo_techo = b.get('tipo_techo') if b.get('tipo_techo') in ('plano', 'caida', 'triangulo') else 'plano'
+                orientacion_techo = b.get('orientacion_techo') if b.get('orientacion_techo') in ('largo', 'ancho') else 'largo'
+                altura_bodega = float(b.get('altura_bodega') or 0.0)
+                altura_baja = float(b.get('altura_baja') or 0.0) if tipo_techo != 'plano' else altura_bodega
 
                 bodega_creada = Bodega.create({
                     'bodega_cliente_id': bodega_cliente.id,
@@ -109,7 +123,19 @@ class rastreo_bodega_cliente(models.Model):
                     'numero_bodega': b.get('numero_bodega') or '',
                     'ancho': float(b.get('ancho') or 0.0),
                     'largo': float(b.get('largo') or 0.0),
-                    'niveles': int(b.get('niveles') or 0),
+                    'altura_bodega': altura_bodega,
+                    'altura_baja': altura_baja,
+                    'tipo_techo': tipo_techo,
+                    'orientacion_techo': orientacion_techo,
+
+                    'minimo_horizontal':  int(b.get('minimo_horizontal') or 0),
+                    'minimo_vertical': int(b.get('minimo_vertical') or 0),
+
+                    'altura_viga': float(b.get('altura_viga') or altura_baja),
+                    'altura_aire': float(b.get('altura_aire') or altura_baja),
+
+
+                    'niveles': float(b.get('niveles') or 0.0),
                     'costoRack': float(b.get('costoRack') or 0.0),
                     'color': color_bodega_id,
                     'rack_id': rack.id,
@@ -169,7 +195,6 @@ class rastreo_bodega_cliente(models.Model):
             if not sale.exists():
                 return {'success': False, 'error': "No existe la Cotización"}
 
-            # Agrupar líneas con mismo producto, precio y color
             racks_agrupados = {}
             for info in racks_info:
                 prod = info['producto_']
@@ -193,7 +218,6 @@ class rastreo_bodega_cliente(models.Model):
                 prod = info['producto_']
                 precio_con_iva = float(info['costo'] or 0.0)
 
-                # Buscar IVA 16% no incluido en precio para que Odoo lo calcule sobre el subtotal
                 iva_producto = prod.taxes_id.filtered(
                     lambda t: t.company_id == sale.company_id and t.amount == 16.0 and not t.price_include
                 )[:1]
@@ -302,7 +326,11 @@ class rastreo_bodega_cliente(models.Model):
                 'numero_bodega': b.numero_bodega or '',
                 'ancho': float(b.ancho or 0.0),
                 'largo': float(b.largo or 0.0),
-                'niveles': int(b.niveles or 0),
+                'altura_bodega': float(b.altura_bodega or 0.0),
+                'altura_baja': float(b.altura_baja or 0.0),
+                'tipo_techo': b.tipo_techo or 'plano',
+                'orientacion_techo': b.orientacion_techo or 'largo',
+                'niveles': float(b.niveles or 0.0),
                 'costoRack': float(b.costoRack or 0.0),
                 'color_id': (b.color.id or False),
                 'color_hex': (b.color.color_hex or ''),
@@ -312,6 +340,13 @@ class rastreo_bodega_cliente(models.Model):
                 'separacion_abajo': int(b.separacion_abajo or 30),
                 'separacion_izquierda': int(b.separacion_izquierda or 30),
                 'separacion_derecha': int(b.separacion_derecha or 30),
+
+
+                'altura_viga': float(b.altura_viga or 0.0),
+                'altura_aire': float(b.altura_aire or 0.0),
+                'minimo_horizontal': int(b.minimo_horizontal or 0),
+                'minimo_vertical': int(b.minimo_vertical or 0),
+
                 'racks_ocupados': int(b.racks_ocupados or 0),
                 'entrada': bool(b.entrada),
                 'detalle_racks': detalle_racks or [],
@@ -320,9 +355,11 @@ class rastreo_bodega_cliente(models.Model):
         return {
             'success': True,
             'data': {
+                'en_dolares':bodega.en_dolares,
                 'id': bodega.id,
                 'ubicacion': bodega.ubicacion or '',
-                'bodegas': bodegas_lista
+                'bodegas': bodegas_lista,
+                'fecha_vencimiento': bodega.fecha_vencimiento,
             }
         }
 

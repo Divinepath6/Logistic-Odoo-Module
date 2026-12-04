@@ -13,3 +13,5 @@ from . import sale_order_line
 from . import terminos
 from . import aviso
 from . import ETAs
+from . import ETDs
+from . import compra_detalle

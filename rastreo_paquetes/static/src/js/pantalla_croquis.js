@@ -60,7 +60,14 @@ export class PantallaCroquis extends Component {
             rackSeleccionadomedidas: [],
             rackSeleccionadoIndex: "",
             rackSeleccionadoCosto: 0,
-            alturaBodega: 1,
+            tipoTecho: "plano",
+            orientacionTecho: "largo",
+            alturaBodega: 0,
+            alturaBaja: 0,
+            alturaViga: 0,
+            alturaAire: 0,
+            nivelesCalculados: 0,
+            nivelesDisplay: "0",
             anchoBodega: 0,
             largoBodega: 0,
             comentarios: "",
@@ -85,6 +92,7 @@ export class PantallaCroquis extends Component {
 
             anchoRack: 0,
             largoRack: 0,
+            altoRack: 0,
             costoEstimado: 0.0,
             almacenajeTonelada: 0.0,
             porAncho: 0,
@@ -133,6 +141,45 @@ export class PantallaCroquis extends Component {
         this.searchTimeout = null;
     }
 
+    obtenerAlturaMinima(tipoTecho, alturaBodega, alturaBaja, alturaViga = 0, alturaAire = 0) {
+        const hBodega = Number(alturaBodega) || 0;
+        const hBaja = Number(alturaBaja) || 0;
+        const hViga = Number(alturaViga) || 0;
+        const hAire = Number(alturaAire) || 0;
+
+        const alturas = [hBodega];
+        if (tipoTecho !== "plano") {
+            alturas.push(hBaja);
+        }
+        if (hViga > 0) {
+            alturas.push(hViga);
+        }
+        if (hAire > 0) {
+            alturas.push(hAire);
+        }
+
+        return Math.min(...alturas);
+    }
+
+    onSeleccionarTipoTecho(tipo) {
+        if (this.state.tipoTecho === tipo) return;
+        this.state.tipoTecho = tipo;
+        if (tipo === "plano") {
+            this.state.alturaBaja = this.state.alturaBodega;
+        }
+        this.calcularRacks();
+    }
+
+    onSeleccionarOrientacionTecho(orientacion) {
+        if (this.state.orientacionTecho === orientacion) return;
+        this.state.orientacionTecho = orientacion;
+        this.calcularRacks();
+    }
+
+    onAlturaTechoChange() {
+        this.onCalcular();
+    }
+
     cargarBodega(index) {
         const bodega = this.state.bodegas[index];
         if (!bodega) return;
@@ -164,7 +211,26 @@ export class PantallaCroquis extends Component {
         this.state.costoEstimado = bodega.costoEstimado || 0;
         this.state.almacenajeTonelada = bodega.almacenajeTonelada || 0;
 
-        this.state.alturaBodega = bodega.alturaBodega;
+        this.state.tipoTecho = bodega.tipoTecho || "plano";
+        this.state.orientacionTecho = bodega.orientacionTecho || "largo";
+        this.state.alturaBodega = Number(bodega.alturaBodega) || 0;
+        this.state.alturaBaja = Number(bodega.alturaBaja) || 0;
+        this.state.nivelesCalculados = Number(bodega.nivelesCalculados) || 0;
+        this.state.nivelesDisplay = String(this.state.nivelesCalculados || 0);
+
+        // Compatibilidad con cotizaciones anteriores guardadas solo con niveles
+        if (!this.state.alturaBodega && Number(bodega.niveles) > 0 && rack && rack[1] && rack[1][2]) {
+            this.state.alturaBodega = Number(((Number(bodega.niveles) * rack[1][2]) / 1000).toFixed(2));
+        }
+
+        const alturaMinimaTecho = this.obtenerAlturaMinima(
+            this.state.tipoTecho,
+            this.state.alturaBodega,
+            this.state.alturaBaja
+        );
+        this.state.alturaViga = Number(bodega.alturaViga) || alturaMinimaTecho;
+        this.state.alturaAire = Number(bodega.alturaAire) || alturaMinimaTecho;
+
         this.state.anchoBodega = bodega.anchoBodega;
         this.state.largoBodega = bodega.largoBodega;
         this.state.comentarios = bodega.comentarios;
@@ -175,14 +241,14 @@ export class PantallaCroquis extends Component {
         this.state.sepParedDer = bodega.sepParedDer;
         this.state.racksOcupados = bodega.racksOcupados || 0;
 
-        if (rack && Number(this.state.anchoBodega) > 0 && Number(this.state.largoBodega) > 0 && Number(this.state.rackSeleccionadoCosto) > 0) {
+        if (rack && Number(this.state.anchoBodega) > 0 && Number(this.state.largoBodega) > 0 && Number(this.state.alturaBodega) > 0 && Number(this.state.rackSeleccionadoCosto) > 0) {
             this.calcularRacks(false);
         } else {
-            // Limpiar indicadores visuales si la bodega aún no tiene cálculo válido
             this.state.porAncho = 0;
             this.state.porLargo = 0;
             this.state.anchoRack = 0;
             this.state.largoRack = 0;
+            this.state.altoRack = 0;
             this.state.espacioSobranteHor = "0.00";
             this.state.espacioSobranteVer = "0.00";
             this.state.costoEstimadoDisplay = `$${Number(this.state.costoEstimado || 0).toFixed(2)}`;
@@ -203,7 +269,13 @@ export class PantallaCroquis extends Component {
             racksBase: 0,
             costoEstimado: 0,
             almacenajeTonelada: 0,
-            alturaBodega: 1,
+            tipoTecho: "plano",
+            orientacionTecho: "largo",
+            alturaBodega: 0,
+            alturaBaja: 0,
+            alturaViga: 0,
+            alturaAire: 0,
+            nivelesCalculados: 0,
             anchoBodega: 0,
             largoBodega: 0,
             comentarios: "",
@@ -234,7 +306,13 @@ export class PantallaCroquis extends Component {
             rackSeleccionadoIndex: this.state.rackSeleccionadoIndex,
             rackId: rackData ? rackData[4] : false,
             rackSeleccionadoCosto: this.state.rackSeleccionadoCosto,
-            alturaBodega: this.state.alturaBodega,
+            tipoTecho: this.state.tipoTecho || "plano",
+            orientacionTecho: this.state.orientacionTecho || "largo",
+            alturaBodega: Number(this.state.alturaBodega) || 0,
+            alturaBaja: Number(this.state.alturaBaja) || 0,
+            alturaViga: Number(this.state.alturaViga) || 0,
+            alturaAire: Number(this.state.alturaAire) || 0,
+            nivelesCalculados: Number(this.state.nivelesCalculados) || 0,
             anchoBodega: this.state.anchoBodega,
             largoBodega: this.state.largoBodega,
             comentarios: this.state.comentarios,
@@ -279,16 +357,32 @@ export class PantallaCroquis extends Component {
             );
             if (resultado.success) {
                 this.state.ubicacion = resultado.data.ubicacion;
+                this.state.enDolares = resultado.data.en_dolares;
+                if (resultado.data.fecha_vencimiento) {
+                    this.state.fechaVencimiento = resultado.data.fecha_vencimiento;
+                }
+                
                 const bodegas = resultado.data.bodegas;
                 this.state.bodegas = bodegas.map(b => {
+                    const tipoTecho = b.tipo_techo || "plano";
+                    const altBodega = Number(b.altura_bodega) || 0;
+                    const altBaja = Number(b.altura_baja) || 0;
+                    const altMin = this.obtenerAlturaMinima(tipoTecho, altBodega, altBaja);
                     return {
-                        minimoPasilloX: b.minimo_pasillo_x ?? 50,
-                        minimoPasilloY: b.minimo_pasillo_y ?? 50,
+                        minimoPasilloX: b.minimo_horizontal ?? 50,
+                        minimoPasilloY: b.minimo_vertical ?? 50,
                         bodegaNombre: b.nombre,
                         rackSeleccionadoIndex: this.buscarRackPorId(b.rack_id),
                         rackId: b.rack_id,
                         rackSeleccionadoCosto: b.costoRack,
-                        alturaBodega: b.niveles,
+                        tipoTecho: tipoTecho,
+                        orientacionTecho: b.orientacion_techo || "largo",
+                        alturaBodega: altBodega,
+                        alturaBaja: altBaja,
+                        alturaViga: Number(b.altura_viga) || altMin,
+                        alturaAire: Number(b.altura_aire) || altMin,
+                        niveles: Number(b.niveles) || 0,
+                        nivelesCalculados: Number(b.niveles) || 0,
                         anchoBodega: b.ancho,
                         largoBodega: b.largo,
                         comentarios: b.descripcion,
@@ -333,7 +427,13 @@ export class PantallaCroquis extends Component {
                     bodegaNombre: "Bodega 1",
                     rackSeleccionadoIndex: "",
                     rackSeleccionadoCosto: 0,
-                    alturaBodega: 1,
+                    tipoTecho: "plano",
+                    orientacionTecho: "largo",
+                    alturaBodega: 0,
+                    alturaBaja: 0,
+                    alturaViga: 0,
+                    alturaAire: 0,
+                    nivelesCalculados: 0,
                     anchoBodega: 0,
                     largoBodega: 0,
                     comentarios: "",
@@ -357,6 +457,28 @@ export class PantallaCroquis extends Component {
         } finally {
             this.state.cargando = false;
         }
+    }
+
+      async oncambiarModena(ev) {
+        const valorAnterior = this.state.enDolares;
+        const nuevoValor = ev.target.checked;
+
+        ev.target.checked = valorAnterior;
+
+        this.dialogService.add(ConfirmationDialog, {
+            title: _t("¿Estás seguro?"),
+            body: nuevoValor
+                ? _t("¿Vas a cambiar la moneda de la cotizacion a Dolar?")
+                : _t("¿Vas a cambiar la moneda de la cotizacion a Pesos?"),
+            confirm: () => {
+                this.state.enDolares = nuevoValor;
+                ev.target.checked = nuevoValor;
+            },
+            cancel: () => {
+                this.state.enDolares = valorAnterior;
+                ev.target.checked = valorAnterior;
+            },
+        });
     }
 
     eliminarBodega(index, ev) {
@@ -451,6 +573,8 @@ export class PantallaCroquis extends Component {
         if (isNaN(idx)) {
             this.state.racksOcupados = 0;
             this.state.racksBase = 0;
+            this.state.nivelesCalculados = 0;
+            this.state.nivelesDisplay = "0";
             this.state.costoEstimado = 0;
             this.state.costoEstimadoDisplay = "$0.00";
             this.state.rackSeleccionadoAlmacenaje = 0;
@@ -562,14 +686,24 @@ export class PantallaCroquis extends Component {
         const minimoPasilloY = Number(this.state.minimoPasilloY) / 100 || 0;
         const anchoBodega    = Number(this.state.anchoBodega) || 0;
         const largoBodega    = Number(this.state.largoBodega) || 0;
-        const altoBodega     = Math.max(1, Number(this.state.alturaBodega) || 1);
+        const tipoTecho      = this.state.tipoTecho || "plano";
+        const alturaBodega   = Number(this.state.alturaBodega) || 0;
+        const alturaBaja     = Number(this.state.alturaBaja) || 0;
+        const alturaViga     = Number(this.state.alturaViga) || 0;
+        const alturaAire     = Number(this.state.alturaAire) || 0;
         const costo          = Number(this.state.rackSeleccionadoCosto) || 0;
         const [, medidas]    = this.state.rackTipos[idx];
-        const [anchoRackmm, largoRackmm] = medidas;
+        const [anchoRackmm, largoRackmm, altoRackmm] = medidas;
 
         if (!anchoBodega || !largoBodega) {
             if (notificar) {
                 this.notification.add("Ingresa ancho y largo de la bodega", { type: "warning" });
+            }
+            return;
+        }
+        if (!alturaBodega || (tipoTecho !== "plano" && !alturaBaja)) {
+            if (notificar) {
+                this.notification.add("Ingresa las medidas de altura de la bodega", { type: "warning" });
             }
             return;
         }
@@ -582,6 +716,7 @@ export class PantallaCroquis extends Component {
 
         const anchoRackM = anchoRackmm / 1000;
         const largoRackM = largoRackmm / 1000;
+        const altoRackM  = (Number(altoRackmm) || 0) / 1000;
 
         const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack)) + separacionRack;
         const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + separacionRack;
@@ -599,22 +734,45 @@ export class PantallaCroquis extends Component {
             return;
         }
 
-        let espacioSobranteHor = (anchoBodega - (separacionParedIzq + separacionParedDer) - ((anchoRackM + separacionRack) * porAncho)) + separacionRack;
+        let espacioSobranteHor = (anchoBodega - (separacionParedIzq + separacionParedDer) - ((anchoRackM + separacionRack) * porAncho)) + (separacionRack * 2);
         if (espacioSobranteHor < 0) { espacioSobranteHor = 0.00; }
         this.state.anchoPasilloY = espacioSobranteHor;
         this.state.espacioSobranteHor = espacioSobranteHor.toFixed(2);
 
-        let espacioSobranteVer = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + separacionRack;
+        let espacioSobranteVer = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + (separacionRack * 2);
         if (espacioSobranteVer < 0) { espacioSobranteVer = 0.00; }
         this.state.anchoPasilloX = espacioSobranteVer;
         this.state.espacioSobranteVer = espacioSobranteVer.toFixed(2);
 
-        // Descontar los 2 racks de la entrada multiplicados por el número de niveles
+        
+        // Calcular niveles según el mínimo entre alturaBodega, alturaBaja, alturaViga y alturaAire
+        const alturaMinima = this.obtenerAlturaMinima(
+            tipoTecho,
+            alturaBodega,
+            alturaBaja,
+            alturaViga,
+            alturaAire
+        );
+        const niveles = altoRackM > 0
+            ? Math.max(0, Math.floor((alturaMinima + 1e-6) / altoRackM))
+            : 0;
+
+        this.state.nivelesCalculados = niveles;
+        this.state.nivelesDisplay = String(niveles);
+
+        // Descontar los racks de la entrada multiplicados por el número de niveles
         const racksEntradaPorNivel = this.state.tieneEntrada
             ? (porAncho >= 2 ? 2 : 1)
             : 0;
-        const racksEntradaTotal = racksEntradaPorNivel * altoBodega;
-        const racksBase = Math.max(0, (porAncho * porLargo * altoBodega) - racksEntradaTotal);
+        const racksEntradaTotal = racksEntradaPorNivel * niveles;
+        const racksBase = Math.max(0, (porAncho * porLargo * niveles) - racksEntradaTotal);
+
+        if (racksBase === 0 && notificar) {
+            this.notification.add(
+                "Con esta altura mínima no cabe ningún nivel del rack seleccionado.",
+                { type: "warning" }
+            );
+        }
 
         let racksOcupadosTotal = racksBase;
         let costoEstimadoTotal = costo * racksBase;
@@ -636,14 +794,15 @@ export class PantallaCroquis extends Component {
 
         this.state.anchoRack = anchoRackM;
         this.state.largoRack = largoRackM;
+        this.state.altoRack  = altoRackM;
         this.state.porAncho  = porAncho;
         this.state.porLargo  = porLargo;
 
         this.guardarBodegaActual();
 
-        if (notificar) {
+        if (notificar && racksBase > 0) {
             this.notification.add(
-                `Cálculo actualizado: ${this.state.costoEstimadoDisplay} (${this.state.racksOcupados} racks)`,
+                `Cálculo actualizado: ${this.state.costoEstimadoDisplay} (${this.state.racksOcupados} racks, ${niveles} niveles)`,
                 { type: "success" }
             );
         }
@@ -664,6 +823,9 @@ export class PantallaCroquis extends Component {
 
             const ancho = Number(b.anchoBodega) || 0;
             const largo = Number(b.largoBodega) || 0;
+            const altura = Number(b.alturaBodega) || 0;
+            const alturaBaja = Number(b.alturaBaja) || 0;
+            const tipoTecho = b.tipoTecho || "plano";
             const costo = Number(b.rackSeleccionadoCosto) || 0;
 
             const idx = parseInt(b.rackSeleccionadoIndex, 10);
@@ -673,6 +835,8 @@ export class PantallaCroquis extends Component {
 
             if (ancho <= 0) faltantes.push("Ancho");
             if (largo <= 0) faltantes.push("Largo");
+            if (altura <= 0) faltantes.push("Altura");
+            if (tipoTecho !== "plano" && alturaBaja <= 0) faltantes.push("Segunda altura del techo");
             if (!tieneRack) faltantes.push("Rack");
             if (!tieneColor) faltantes.push("Color de rack");
             if (costo <= 0) faltantes.push("Costo");
@@ -697,7 +861,6 @@ export class PantallaCroquis extends Component {
 
         this.guardarBodegaActual();
 
-        // Validación obligatoria de todas las bodegas al confirmar o guardar en cotización
         if (confimacioncotizacion && !this.validarBodegasParaConfirmar()) {
             return { success: false, validationError: true };
         }
@@ -706,14 +869,32 @@ export class PantallaCroquis extends Component {
             const idx = parseInt(b.rackSeleccionadoIndex, 10);
             const rackData = this.state.rackTipos[idx];
             const rackId = rackData ? rackData[4] : false;
+            const tipoTecho = b.tipoTecho || "plano";
+            const altMin = this.obtenerAlturaMinima(
+                tipoTecho,
+                b.alturaBodega,
+                b.alturaBaja,
+                b.alturaViga,
+                b.alturaAire
+            );
             return {
                 descripcion: b.comentarios,
                 nombre: b.bodegaNombre,
                 numero_bodega: i + 1,
                 ancho: Number(b.anchoBodega) || 0,
                 largo: Number(b.largoBodega) || 0,
-                niveles: Math.max(1, Math.round(Number(b.alturaBodega) || 1)),
+                tipo_techo: tipoTecho,
+                orientacion_techo: b.orientacionTecho || "largo",
+                altura_bodega: Number(b.alturaBodega) || 0,
+                altura_baja: tipoTecho !== "plano" ? (Number(b.alturaBaja) || 0) : (Number(b.alturaBodega) || 0),
+                altura_viga: Number(b.alturaViga) || altMin,
+                altura_aire: Number(b.alturaAire) || altMin,
+                niveles: Number(b.nivelesCalculados) || 0,
                 rack_id: rackId,
+
+                minimo_horizontal: b.minimoPasilloX || 0,
+                minimo_vertical: b.minimoPasilloY || 0,
+
                 costoRack: Number(b.rackSeleccionadoCosto) || 0,
                 separacion_arriba: Number(b.sepParedArr),
                 separacion_abajo: Number(b.sepParedAba),
@@ -735,13 +916,14 @@ export class PantallaCroquis extends Component {
                 })
             };
         });
-
+        
         const r = await this.orm.call(
             "rastreo.bodega_cliente",
             "guardar_bodega",
             [
                 this.state.pedidoId,
-                this.state.ubicacion,
+                this.state.ubicacion, 
+                this.state.fechaVencimiento,
                 bodegas,
                 confimacioncotizacion,
                 this.state.enDolares,
@@ -772,8 +954,15 @@ export class PantallaCroquis extends Component {
 
         for (let i = 0; i < this.state.bodegas.length; i++) {
             const b = this.state.bodegas[i];
-            if (!Number(b.anchoBodega) || !Number(b.largoBodega) || !Number(b.rackSeleccionadoCosto)) {
-                this.notification.add(`${b.bodegaNombre}: faltan datos`, { type: "warning" });
+            const tipoTecho = b.tipoTecho || "plano";
+            if (
+                !Number(b.anchoBodega) ||
+                !Number(b.largoBodega) ||
+                !Number(b.alturaBodega) ||
+                (tipoTecho !== "plano" && !Number(b.alturaBaja)) ||
+                !Number(b.rackSeleccionadoCosto)
+            ) {
+                this.notification.add(`${b.bodegaNombre}: faltan datos de medidas o altura`, { type: "warning" });
                 return;
             }
         }
@@ -840,6 +1029,11 @@ export class PantallaCroquis extends Component {
 
     convertirBodegasLista() {
         let costoEstimadoTotal = 0;
+        const etiquetasTecho = {
+            plano: "Plano",
+            caida: "Con caída",
+            triangulo: "En triángulo",
+        };
         const bodegas = this.state.bodegas.map((b, i) => {
             const idx = parseInt(b.rackSeleccionadoIndex, 10);
             if (isNaN(idx) || !this.state.rackTipos[idx]) {
@@ -849,7 +1043,19 @@ export class PantallaCroquis extends Component {
             const separacionRack     = 0.15;
             const anchoBodega        = Number(b.anchoBodega)  || 0;
             const largoBodega        = Number(b.largoBodega)  || 0;
-            const altoBodega         = Math.max(1, Number(b.alturaBodega) || 1);
+            const tipoTecho          = b.tipoTecho || "plano";
+            const orientacionTecho   = b.orientacionTecho || "largo";
+            const alturaBodega       = Number(b.alturaBodega) || 0;
+            const alturaBaja         = Number(b.alturaBaja) || 0;
+            const alturaViga         = Number(b.alturaViga) || 0;
+            const alturaAire         = Number(b.alturaAire) || 0;
+            const alturaMinima       = this.obtenerAlturaMinima(
+                tipoTecho,
+                alturaBodega,
+                alturaBaja,
+                alturaViga,
+                alturaAire
+            );
             const tieneEntrada       = Boolean(b.tieneEntrada);
             const minimoPasilloX     = Number(b.minimoPasilloX ?? this.state.minimoPasilloX) / 100 || 0.15;
             const minimoPasilloY     = Number(b.minimoPasilloY ?? this.state.minimoPasilloY) / 100 || 0.15;
@@ -863,6 +1069,7 @@ export class PantallaCroquis extends Component {
 
             const anchoRackM = anchoRackmm / 1000;
             const largoRackM = largoRackmm / 1000;
+            const altoRackM  = (Number(altoRackmm) || 0) / 1000;
 
             const racksMathHor = ((anchoBodega - (separacionParedIzq + separacionParedDer + minimoPasilloY)) / (anchoRackM + separacionRack)) + separacionRack;
             const racksMathVer = ((largoBodega - (separacionParedArr + separacionParedAba + minimoPasilloX)) / (largoRackM + separacionRack)) + separacionRack;
@@ -870,8 +1077,19 @@ export class PantallaCroquis extends Component {
             const porAncho = Math.max(0, Math.floor(racksMathHor));
             const porLargo = Math.max(0, Math.floor(racksMathVer));
 
+            let espacioSobranteAncho = (anchoBodega - (separacionParedIzq + separacionParedDer) - ((anchoRackM + separacionRack) * porAncho)) + (separacionRack * 2);
+            if (espacioSobranteAncho < 0) { espacioSobranteAncho = 0.00; }
+            const sobranteH = espacioSobranteAncho.toFixed(2);
+
+            let espacioSobranteLargo = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + (separacionRack * 2);
+            if (espacioSobranteLargo < 0) { espacioSobranteLargo = 0.00; }
+            const sobranteV = espacioSobranteLargo.toFixed(2);
+
+            const niveles = altoRackM > 0
+                ? Math.max(0, Math.floor((alturaMinima + 1e-6) / altoRackM))
+                : 0;
             const racksEntradaPorNivel = tieneEntrada ? (porAncho >= 2 ? 2 : 1) : 0;
-            const racksBase = Math.max(0, (porAncho * porLargo * altoBodega) - (racksEntradaPorNivel * altoBodega));
+            const racksBase = Math.max(0, (porAncho * porLargo * niveles) - (racksEntradaPorNivel * niveles));
 
             const costoRack = Number(b.rackSeleccionadoCosto) || 0;
             let racksOcupados = racksBase;
@@ -887,14 +1105,6 @@ export class PantallaCroquis extends Component {
 
             const almacenaje = almacenajeNum.toFixed(3);
             costoEstimadoTotal += costoBodega;
-
-            let espacioSobranteAncho = (anchoBodega - (separacionParedIzq + separacionParedDer) - (anchoRackM * porAncho) - (separacionRack * porAncho)) + separacionRack;
-            if (espacioSobranteAncho < 0) { espacioSobranteAncho = 0.00; }
-            const sobranteH = espacioSobranteAncho.toFixed(2);
-
-            let espacioSobranteLargo = (largoBodega - (separacionParedArr + separacionParedAba) - ((largoRackM + separacionRack) * porLargo)) + separacionRack;
-            if (espacioSobranteLargo < 0) { espacioSobranteLargo = 0.00; }
-            const sobranteV = espacioSobranteLargo.toFixed(2);
 
             const layout = calcularLayoutCroquis({
                 anchoBodega:  anchoBodega,
@@ -914,38 +1124,45 @@ export class PantallaCroquis extends Component {
             });
 
             return {
-                bodegaNombre:  nombre,
-                anchoBodega:   anchoBodega,
-                largoBodega:   largoBodega,
-                alturaBodega:  altoBodega,
-                anchoRack:     anchoRackmm,
-                largoRack:     largoRackmm,
-                altoRack:      altoRackmm,
-                tieneEntrada:  tieneEntrada,
+                bodegaNombre:     nombre,
+                anchoBodega:      anchoBodega,
+                largoBodega:      largoBodega,
+                alturaBodega:     alturaBodega,
+                alturaBaja:       alturaBaja,
+                alturaViga:       alturaViga || alturaMinima,
+                alturaAire:       alturaAire || alturaMinima,
+                tipoTecho:        tipoTecho,
+                tipoTechoLabel:   etiquetasTecho[tipoTecho] || "Plano",
+                orientacionTecho: orientacionTecho,
+                nivelesDisplay:   String(niveles),
+                anchoRack:        anchoRackmm,
+                largoRack:        largoRackmm,
+                altoRack:         altoRackmm,
+                tieneEntrada:     tieneEntrada,
 
-                sepParedArr:   separacionParedArr,
-                sepParedAba:   separacionParedAba,
-                sepParedIzq:   separacionParedIzq,
-                sepParedDer:   separacionParedDer,
-                almacenaje:    almacenaje,
+                sepParedArr:      separacionParedArr,
+                sepParedAba:      separacionParedAba,
+                sepParedIzq:      separacionParedIzq,
+                sepParedDer:      separacionParedDer,
+                almacenaje:       almacenaje,
 
-                sobranteH:     sobranteH || 0,
-                sobranteV:     sobranteV || 0,
-                porAncho:      porAncho,
-                porLargo:      porLargo,
-                racksOcupados: racksOcupados,
+                sobranteH:        sobranteH || 0,
+                sobranteV:        sobranteV || 0,
+                porAncho:         porAncho,
+                porLargo:         porLargo,
+                racksOcupados:    racksOcupados,
 
-                costoRack:     costoRack,
-                costoEstimado: costoBodega.toFixed(2),
+                costoRack:        costoRack,
+                costoEstimado:    costoBodega.toFixed(2),
 
-                rackNombre:    nombreRack,
-                descripcion:   b.comentarios || "",
-                numero_bodega: i + 1,
+                rackNombre:       nombreRack,
+                descripcion:      b.comentarios || "",
+                numero_bodega:    i + 1,
 
-                colorHex:      b.colorHex || "#cccccc",
-                colorClave:    b.colorClave || "",
+                colorHex:         b.colorHex || "#cccccc",
+                colorClave:       b.colorClave || "",
 
-                layout:        layout,
+                layout:           layout,
             };
         }).filter(Boolean);
 

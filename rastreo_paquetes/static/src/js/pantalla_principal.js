@@ -56,6 +56,7 @@ export class PantallaPrincipal extends Component {
             columns: [],
             headers : [
                 { label: "Estado" },
+                { label: "Cotización" },
                 { label: "Referencia" },
                 { label: "Cliente" },
                 { label: "Pendientes" },
@@ -66,7 +67,7 @@ export class PantallaPrincipal extends Component {
                 { label: "Racks" },
                 { label: "Última act." }
             ],
-            colWidths : [90, 170, 90, 370, 100, 110, 100, 110, 80, 220, 20],
+            colWidths : [90, 90, 180, 100, 350, 90, 90, 90, 90, 75, 200, 20],
         });
 
         this.onMouseMove = this.onMouseMove.bind(this);
@@ -429,10 +430,10 @@ export class PantallaPrincipal extends Component {
     asignarColumnas() {
         const columnas = [
             { keys: ["fase_inicial"], name: "Fase Inicial" },
-            { keys: ["produccion"], name: "En Producción" },
-            { keys: ["en_origen", "puerto_origen"], name: "En Puerto de Origen" },
+            { keys: ["produccion"], name: "Producción" },
+            { keys: ["en_origen", "puerto_origen"], name: "Puerto Origen" },
             { keys: ["agua"], name: "En Mar" },
-            { keys: ["puerto_destino"], name: "Puerto de Destino" },
+            { keys: ["puerto_destino"], name: "Puerto Destino" },
             { keys: ["entregado" , 'camino_cliente'], name: "Ultima Fase" },
         ];
         this.state.columns = columnas.map(col => ({
