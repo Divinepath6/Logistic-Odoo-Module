@@ -12,7 +12,7 @@ export class componente_rack_colores_edicion extends Component {
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
-
+        this.dialog = useService("dialog")
         this.state = useState({
             colores: [],
             cargando: true,

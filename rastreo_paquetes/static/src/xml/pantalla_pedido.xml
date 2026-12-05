@@ -129,13 +129,13 @@
 
                             <div class="col-6 col-md-4">
                                 <div class="odoo-field mb-0">
-                                    <label class="odoo-label-compact" for="enDolares">Moneda Cotización</label>
                                     <label class="odoo-check-inline mt-1" for="enDolares">
-                                        <span>¿En dólares (USD)?</span>
+                                        <span>En dólares (USD)</span>
                                         <input type="checkbox"
                                             id="enDolares"
                                             class="odoo-checkbox"
-                                            t-model="state.enDolares" />
+                                            t-att-checked="state.enDolares"
+                                            t-on-change="(ev) => this.oncambiarModena(ev)" />
                                     </label>
                                 </div>
                             </div>
@@ -298,7 +298,36 @@
                                 t-att-value="state.ETA"
                                 readonly="readonly" />
 
+                            <label class="odoo-label" for="ETA"> ETD del contrato: </label>
+                            <input type="date"
+                                id="ETD_contrato"
+                                class="form-control"
+                                data-field="ETD_contrato"
+                                t-att-value="state.ETD_contrato"
+                                readonly="readonly" />
+                            
+                            <label class="odoo-label" for="ETA"> ETA del contrato: </label>
+                            <input type="date"
+                                id="ETA_contrato"
+                                class="form-control"
+                                data-field="ETA_contrato"
+                                t-att-value="state.ETA_contrato"
+                                readonly="readonly" />
 
+                            <label class="odoo-label" for="ETA"> ETD compromiso Cliente: </label>
+                            <input type="date"
+                                id="ETD_compromiso"
+                                class="form-control"
+                                data-field="ETD_compromiso"
+                                t-att-value="state.ETD_compromiso"
+                                readonly="readonly" />
+                            <label class="odoo-label" for="ETA"> ETA compromiso Cliente: </label>
+                            <input type="date"
+                                id="ETA_compromiso"
+                                class="form-control"
+                                data-field="ETA_compromiso"
+                                t-att-value="state.ETA_compromiso"
+                                readonly="readonly" />
                         </div>
                     </div>
 
@@ -308,10 +337,6 @@
                             <span>
                                 <i class="fa fa-info-circle" /> Fechas limite de compromiso de Pago
                                 cliente </span>
-                            <button type="button"
-                                class="odoo-btn odoo-btn-sm odoo-btn-primary ms-auto"
-                                t-on-click="() => this.terminosCondicionesCliente()">
-                                <i class="fa fa-percent" /> Términos </button>
                         </div>
 
                         <div class="cc-card">
@@ -512,13 +537,15 @@
                         </div>
 
                     </div>
+
                     <div class="odoo-card">
                         <div class="odoo-card-title">
-                            <i class="fa fa-folder-open" /> Documentos del sistema </div>
+                            <i class="fa fa-folder-open" /> Terminos
+                        </div>
 
                         <div class="odoo-result-row">
 
-                            <span class="odoo-result-label">Contrato Proveedor</span>
+                            <span class="odoo-result-label">Proveedor (Contrato)</span>
                             <span>
                                 <t t-if="state.pdfContratoProveedor">
                                     <span>
@@ -536,6 +563,34 @@
                             </span>
                         </div>
 
+                        <div class="odoo-result-row">
+                            <span class="odoo-result-label">Cliente</span>
+                            <span>
+                                <t t-if="state.pdfContratoProveedor">
+                                    <span>
+                                        <strong>En el sistema</strong>
+                                    </span>
+                                    <i class="oi" data-icon="check" />
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No cargados </span>
+                                </t>
+                                <button type="button"
+                                class="odoo-btn odoo-btn-sm odoo-btn-primary ms-auto"
+                                t-on-click="() => this.terminosCondicionesCliente()">
+                                <i class="fa fa-percent" /> Términos </button>
+                            </span>
+                        </div>
+
+
+                    </div>
+                    
+
+                    <div class="odoo-card">
+                        <div class="odoo-card-title">
+                            <i class="fa fa-folder-open" /> Documentos del sistema </div>
+
+                        
 
                         <div class="odoo-result-row">
                             <span class="odoo-result-label">Prefactura de Proveedor</span>
@@ -849,6 +904,68 @@
                         </div>
                     </div>
 
+                    
+                    <!-- DETALLE DE COMPRA (SOLO LECTURA) -->
+                    <div class="odoo-card">
+                        <div class="odoo-card-title">
+                            <i class="fa fa-shopping-cart" /> Detalle de Compra (Proveedor)
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Producto / Rack</th>
+                                        <th class="text-center">Color</th>
+                                        <th class="text-end">Costo Unitario (USD)</th>
+                                        <th class="text-end">Cant.</th>
+                                        <th class="text-end">SubTotal (USD)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.detalleCompra and state.detalleCompra.length">
+                                        <tr t-foreach="state.detalleCompra" t-as="c" t-key="c.id or c.numero or c_index">
+                                            <td>
+                                                <strong>
+                                                    <t t-esc="c.rackNombre or ''" />
+                                                </strong>
+                                            </td>
+                                            <td class="text-center">
+                                                <t t-if="c.colorId">
+                                                    <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                                                        <span t-att-style="'background-color: ' + (c.colorHex || '#cccccc') + '; width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid #ccc; display: inline-block;'" />
+                                                        <span class="small">
+                                                            <t t-esc="c.colorClave or 'Color'" />
+                                                        </span>
+                                                    </div>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="text-muted small">N/A</span>
+                                                </t>
+                                            </td>
+                                            <td class="text-end">
+                                                $ <t t-esc="Number(c.precioUnitario || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" />
+                                            </td>
+                                            <td class="text-end">
+                                                <t t-esc="c.cantidadRacks or 0" />
+                                            </td>
+                                            <td class="text-end fw-bold">
+                                                $ <t t-esc="Number(c.costoTotal || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">
+                                                Sin detalle de compra registrado
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
                     <!-- HISTORIAL DE ETDs -->
                     <div class="odoo-card">
                         <div class="odoo-card-title">

@@ -13,6 +13,7 @@ export class componente_detalle_racks extends Component{
         componente_rack_colores_escoger 
     }; 
     static props = {
+        objeto: { type: Object, optional: true },
         fila: { type: Object, optional: true },
         confirm: { type: Function, optional: true },
         cancel: { type: Function, optional: true },

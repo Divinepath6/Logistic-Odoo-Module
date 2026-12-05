@@ -67,7 +67,7 @@ export class PantallaPrincipal extends Component {
                 { label: "Racks" },
                 { label: "Última act." }
             ],
-            colWidths : [90, 90, 180, 100, 350, 90, 90, 90, 90, 75, 200, 20],
+            colWidths : [90, 100, 190, 100, 350, 90, 90, 90, 90, 75, 200, 20],
         });
 
         this.onMouseMove = this.onMouseMove.bind(this);

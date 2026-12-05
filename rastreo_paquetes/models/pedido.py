@@ -142,6 +142,7 @@ class rastreo_paquetes(models.Model):
     detalle_cotizacion_ids = fields.One2many('rastreo.cotizacion_detalle', 'pedido_id', string='Detalles de la cotización')
     termino_ids = fields.One2many('rastreo.termino', 'pedido_id', string='Términos de Pago')
     aviso_ids = fields.One2many('rastreo.aviso', 'pedido_id', string='Avisos Activos')
+    detalle_compra_ids = fields.One2many('rastreo.compra_detalle', 'pedido_id', string='Detalles de la compra al proveedor')
 
     etd_ids = fields.One2many(
         'rastreo.etds',
@@ -154,6 +155,12 @@ class rastreo_paquetes(models.Model):
         string='Historial de ETAs'
     )
 
+    ETD_contrato = fields.Date(string= 'ETD del contrato')
+    ETA_contrato = fields.Date(string= 'ETA del contrato')
+
+    ETD_compromiso = fields.Date(string= 'ETD del compromiso con el cliente')
+    ETA_compromiso = fields.Date(string= 'ETA del compromiso con el cliente')
+    
     ETD = fields.Date(
         string='Fecha de la Estimated Time of Departure (Más reciente)',
         compute='_compute_etd_actual',
@@ -292,7 +299,7 @@ class rastreo_paquetes(models.Model):
         return {'success': True}
 
     @api.model
-    def cambiar_estado_inicial(self, pedido_id, costoDolar=10.0, estado=None):
+    def cambiar_estado_inicial(self, pedido_id):
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': 'Pedido no encontrado'}
@@ -303,8 +310,6 @@ class rastreo_paquetes(models.Model):
                 pedido.sale_order_id.action_confirm()
         pedido.write({
             'fecha_compromiso_cliente_1': fields.Date.today(),
-            'total_proveedor_costo_dolar': costoDolar or 10.0,
-            'total_cliente_costo_dolar': costoDolar or 10.0,
             'fecha_creacion': fields.Date.today(),
         })
         pedido.write({'estado': siguiente_estado})
@@ -511,7 +516,22 @@ class rastreo_paquetes(models.Model):
         }
 
     @api.model
-    def guardar_terminos(self, tipo_documento, pdf, pedido_id, nombre_archivo, terminos, totalProveedor, invoice, cambio, origen='', destino='', etd=False):
+    def guardar_terminos(
+        self,
+        tipo_documento,
+        pdf,
+        pedido_id,
+        nombre_archivo,
+        terminos,
+        totalProveedor,
+        invoice,
+        cambio,
+        origen='',
+        destino='',
+        etd_contrato=False,
+        eta_contrato=False,
+        detalle_compra=None,
+    ):
         if not pedido_id:
             return {'success': False, 'error': "Debes indicar un pedido"}
 
@@ -534,6 +554,8 @@ class rastreo_paquetes(models.Model):
         vals_pedido = {
             'origen': origen or '',
             'destino': destino or '',
+            'ETD_contrato': etd_contrato or False,
+            'ETA_contrato': eta_contrato or False,
         }
         if cambio:
             vals_pedido.update({
@@ -542,21 +564,52 @@ class rastreo_paquetes(models.Model):
             })
         pedido.write(vals_pedido)
 
-        # Si se captura un ETD distinto al actual, se guarda como nuevo registro en rastreo.etds
-        if etd and str(etd) != str(pedido.ETD or ''):
-            ultimo_etd = self.env['rastreo.etds'].search(
-                [('pedido_id', '=', pedido.id)],
-                order='numero desc',
-                limit=1
-            )
-            siguiente_num = (ultimo_etd.numero or 0) + 1
-            self.env['rastreo.etds'].create({
-                'pedido_id': pedido.id,
-                'numero': siguiente_num,
-                'texto': 'ETD Inicial' if siguiente_num == 1 else f'ETD #{siguiente_num}',
-                'fecha': etd,
-            })
+        if etd_contrato:
+            etd_existente = self.env['rastreo.etds'].search([
+                ('pedido_id', '=', pedido.id),
+                ('texto', '=', 'ETD del Contrato'),
+            ], limit=1)
+            if etd_existente:
+                if str(etd_existente.fecha or '') != str(etd_contrato):
+                    etd_existente.write({'fecha': etd_contrato})
+            else:
+                ultimo_etd = self.env['rastreo.etds'].search(
+                    [('pedido_id', '=', pedido.id)],
+                    order='numero desc',
+                    limit=1
+                )
+                siguiente_num_etd = (ultimo_etd.numero or 0) + 1
+                self.env['rastreo.etds'].create({
+                    'pedido_id': pedido.id,
+                    'numero': siguiente_num_etd,
+                    'texto': 'ETD del Contrato',
+                    'fecha': etd_contrato,
+                })
 
+        # 1.1 Agregar/actualizar ETA del Contrato en rastreo.etas
+        if eta_contrato:
+            eta_existente = self.env['rastreo.etas'].search([
+                ('pedido_id', '=', pedido.id),
+                ('texto', '=', 'ETA del Contrato'),
+            ], limit=1)
+            if eta_existente:
+                if str(eta_existente.fecha or '') != str(eta_contrato):
+                    eta_existente.write({'fecha': eta_contrato})
+            else:
+                ultimo_eta = self.env['rastreo.etas'].search(
+                    [('pedido_id', '=', pedido.id)],
+                    order='numero desc',
+                    limit=1
+                )
+                siguiente_num_eta = (ultimo_eta.numero or 0) + 1
+                self.env['rastreo.etas'].create({
+                    'pedido_id': pedido.id,
+                    'numero': siguiente_num_eta,
+                    'texto': 'ETA del Contrato',
+                    'fecha': eta_contrato,
+                })
+
+        # 2. Guardar términos y fechas de pago del proveedor
         if hasattr(pedido, 'termino_ids'):
             pedido.termino_ids.unlink()
 
@@ -567,6 +620,7 @@ class rastreo_paquetes(models.Model):
                     'numero': index,
                     'porcentaje': t.get('porcentaje', 0),
                     'texto': t.get('nombre', f'Término {index}'),
+                    'fecha_compromiso': t.get('fecha_compromiso') or False,
                 })
 
             self.env['rastreo.termino'].create(nuevos_terminos_vals)
@@ -576,8 +630,33 @@ class rastreo_paquetes(models.Model):
                 'error': "El modelo de pedido no tiene configurado el campo relacional 'termino_ids'."
             }
 
+        if detalle_compra is not None:
+            pedido.detalle_compra_ids.unlink()
+            nuevos_detalles_compra = []
+            currency_id = pedido.currency_id.id or self.env.company.currency_id.id
+            for item in detalle_compra:
+                prod_id = int(item.get('productoId') or item.get('product_id') or 0)
+                if not prod_id:
+                    continue
+                rack_id = int(item.get('rackId') or item.get('rack_id') or 0) or False
+                color_id = int(item.get('colorId') or item.get('color_id') or 0) or False
+                costo = float(item.get('precioUnitario') or item.get('costo_rack') or 0.0)
+                cantidad = int(item.get('cantidadRacks') or item.get('cantidad_racks') or 0)
+                nuevos_detalles_compra.append({
+                    'pedido_id': pedido.id,
+                    'product_id': prod_id,
+                    'rack_id': rack_id,
+                    'color': color_id,
+                    'costo_rack': costo,
+                    'cantidad_racks': cantidad,
+                    'currency_id': currency_id,
+                })
+            if nuevos_detalles_compra:
+                self.env['rastreo.compra_detalle'].create(nuevos_detalles_compra)
+
         self.crear_aviso(pedido.id)
         return {'success': True}
+    
 
     @api.model
     def actualizar_pedido(self, pedido_id, detalle_pedido, datos):
@@ -1403,6 +1482,34 @@ class rastreo_paquetes(models.Model):
             for t in self.env['rastreo.termino'].search([('pedido_id', '=', pedido_id)], order='numero asc')
         ]
 
+        lista_compra_detalle = []
+        compras_guardadas = self.env['rastreo.compra_detalle'].search(
+            [('pedido_id', '=', pedido_id)],
+            order='id asc',
+        )
+        for idx, c in enumerate(compras_guardadas, start=1):
+            almacenaje_unit = getattr(c.rack_id, 'almacenaje', 0.0) or 0.0
+            subtotal = (c.costo_rack or 0.0) * (c.cantidad_racks or 0)
+            almacenaje_total = almacenaje_unit * (c.cantidad_racks or 0)
+            lista_compra_detalle.append({
+                'id': c.id,
+                'numero': idx,
+                'productoId': c.product_id.id,
+                'rackId': c.rack_id.id if c.rack_id else False,
+                'rackClave': getattr(c.rack_id, 'clave', '') or '',
+                'rackNombre': getattr(c.rack_id, 'nombre', '') or c.product_id.name,
+                'precioUnitario': c.costo_rack or 0.0,
+                'cantidadRacks': c.cantidad_racks or 0,
+                'costoTotal': subtotal,
+                'costoTotalDisplay': f"{subtotal:.2f}",
+                'almacenaje': almacenaje_unit,
+                'almacenajeTotal': almacenaje_total,
+                'almacenajeTotalDisplay': f"{almacenaje_total:.3f}",
+                'colorId': c.color.id if c.color else False,
+                'colorHex': c.color.color_hex if c.color else '#cccccc',
+                'colorClave': c.color.clave if c.color else '',
+            })
+
         return {
             'success': True,
             'data': {
@@ -1436,6 +1543,11 @@ class rastreo_paquetes(models.Model):
                 'ETA': pedido.ETA or '',
                 'CRD': pedido.CRD or '',
                 'ETD': pedido.ETD or '',
+                'ETD_contrato': pedido.ETD_contrato or '',
+                'ETA_contrato': pedido.ETA_contrato or '',
+                'ETD_compromiso': pedido.ETD_compromiso or '',
+                'ETA_compromiso': pedido.ETA_compromiso or '',
+
                 'fecha_termino_produccion': pedido.fecha_termino_produccion or '',
 
                 'fecha_compromiso_cliente_1': pedido.fecha_compromiso_cliente_1 or '',
@@ -1447,6 +1559,8 @@ class rastreo_paquetes(models.Model):
                 'pago_compromiso_cliente_3': pedido.pago_compromiso_cliente_3 or 0.0,
                 'pago_compromiso_cliente_4': pedido.pago_compromiso_cliente_4 or 0.0,
                 'terminos': lista_terminos,
+
+
 
                 # booleanos
                 'forwarder': bool(pedido.forwarder),
@@ -1468,11 +1582,19 @@ class rastreo_paquetes(models.Model):
                 'lista_pagos_cliente': lista_pagos_cliente,
                 'actualizaciones': lista_actualizaciones,
                 'detalle_racks': lista_cotizacion_detalle,
+                'detalle_compra': lista_compra_detalle,
             }
         }
 
     @api.model
-    def guardar_terminos_cliente(self, pedido_id, terminos, totalCliente):
+    def guardar_terminos_cliente(
+        self,
+        pedido_id,
+        terminos,
+        totalCliente,
+        etd_compromiso=False,
+        eta_compromiso=False,
+    ):
         if not pedido_id:
             return {'success': False, 'error': "Debes indicar un pedido"}
 
@@ -1495,10 +1617,16 @@ class rastreo_paquetes(models.Model):
 
                 valores = {
                     'total_cliente': total_cliente_num,
+                    'ETD_compromiso': etd_compromiso or False,
+                    'ETA_compromiso': eta_compromiso or False,
                     'pago_compromiso_cliente_1': 0.0,
                     'pago_compromiso_cliente_2': 0.0,
                     'pago_compromiso_cliente_3': 0.0,
                     'pago_compromiso_cliente_4': 0.0,
+                    'fecha_compromiso_cliente_1': False,
+                    'fecha_compromiso_cliente_2': False,
+                    'fecha_compromiso_cliente_3': False,
+                    'fecha_compromiso_cliente_4': False,
                 }
 
                 for index, t in enumerate(terminos[:4], start=1):
@@ -1507,6 +1635,7 @@ class rastreo_paquetes(models.Model):
                     except (ValueError, TypeError):
                         porcentaje_val = 0.0
                     valores[f'pago_compromiso_cliente_{index}'] = porcentaje_val
+                    valores[f'fecha_compromiso_cliente_{index}'] = t.get('fecha_compromiso') or False
 
                 pedido.write(valores)
             self.crear_aviso(pedido.id)

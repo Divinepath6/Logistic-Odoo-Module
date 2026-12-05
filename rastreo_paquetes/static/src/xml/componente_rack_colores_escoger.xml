@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="rastreo_paquetes.componente_rack_colores_escoger_embed">
-        <Dialog title="'Seleccionar Color de Rack'">
+        <Dialog title="'Seleccionar Color de Rack'" size="'md'">
             <div class="odoo-screen" style="padding: 0.5rem; max-height: 60vh; overflow-y: auto;">
                 
 

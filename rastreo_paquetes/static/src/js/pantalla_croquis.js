@@ -459,7 +459,7 @@ export class PantallaCroquis extends Component {
         }
     }
 
-      async oncambiarModena(ev) {
+    async oncambiarModena(ev) {
         const valorAnterior = this.state.enDolares;
         const nuevoValor = ev.target.checked;
 
@@ -514,6 +514,8 @@ export class PantallaCroquis extends Component {
 
     async onClickCambiarEstado() {
         this.dialogService.add(ConfirmationDialog, {
+            title: _t("Seguro?"),
+            body: _t("Esto Cambiara la cotizacion a Pedido"),
             confirm: async () => {
                 this.guardarBodegaActual();
                 const r1 = await this.onClickGuardar(true);
@@ -558,7 +560,7 @@ export class PantallaCroquis extends Component {
             const resultado = await this.orm.call(
                 "rastreo.pedido",
                 "cambiar_estado_inicial",
-                [pedidoId, 1.0]
+                [pedidoId]
             );
             this.state.pedido = resultado.data ?? resultado;
         } finally {

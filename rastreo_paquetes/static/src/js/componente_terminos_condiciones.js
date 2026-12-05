@@ -4,12 +4,14 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks"; 
 import { PdfUploader } from "./Pdf_uploader";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { componente_detalle_racks } from "./componente_detalle_racks";
 import { _t } from "@web/core/l10n/translation";
+
 export class componente_terminos_condiciones extends Component {
     static template = "rastreo_paquetes.componente_terminos_condiciones_embed";
-    static components = { Dialog, PdfUploader }; 
+    static components = { Dialog, PdfUploader, componente_detalle_racks }; 
 
-    setup(){
+    setup() {
         this.notification = useService("notification");
         this.action = useService("action");
         this.orm = useService("orm");
@@ -20,11 +22,13 @@ export class componente_terminos_condiciones extends Component {
             invoice: "",
             origen: "",
             destino: "",
-            ETD: "",
+            ETD_contrato: "",
+            ETA_contrato: "",
             PDF: "",   
             PDFNombre: "", 
             documentoNombre: "", 
-            terminos: [], // Estructura: [{nombre: "", porcentaje: 0, cantidad: 0}]
+            terminos: [], // [{nombre: "", porcentaje: 0, cantidad: 0, fecha_compromiso: ""}]
+            detalleCompra: [],
             totalProveedor: 0.0,
             nuevo: true,
             editado: false,
@@ -36,11 +40,20 @@ export class componente_terminos_condiciones extends Component {
                 this.state.pedidoId = d.pedidoId || 0;
                 this.state.documentoNombre = d.documentoNombre || "";
                 this.state.totalProveedor = d.totalProveedor || 0.0;
-                this.state.terminos = d.terminos ? JSON.parse(JSON.stringify(d.terminos)) : [];
+                this.state.terminos = d.terminos
+                    ? JSON.parse(JSON.stringify(d.terminos)).map((t) => ({
+                        ...t,
+                        fecha_compromiso: t.fecha_compromiso || "",
+                    }))
+                    : [];
+                this.state.detalleCompra = d.detalleCompra
+                    ? JSON.parse(JSON.stringify(d.detalleCompra))
+                    : [];
                 this.state.invoice = d.numeroContrato || "";
                 this.state.origen = d.origen || "";
                 this.state.destino = d.destino || "";
-                this.state.ETD = d.ETD || "";
+                this.state.ETD_contrato = d.ETD_contrato || "";
+                this.state.ETA_contrato = d.ETA_contrato || "";
                 if (d.pdfContratoProveedor) {
                     this.state.nuevo = false;
                     await this.obtenerPDF();
@@ -67,6 +80,17 @@ export class componente_terminos_condiciones extends Component {
         this.state.editado = true;
     }
 
+    recalcularTotalDesdeCompra() {
+        if (this.state.detalleCompra.length > 0) {
+            const suma = this.state.detalleCompra.reduce(
+                (acc, r) => acc + (Number(r.costoTotal) || 0),
+                0
+            );
+            this.state.totalProveedor = parseFloat(suma.toFixed(2));
+        }
+        this.recalcularMontos();
+    }
+
     onPorcentajeChange(index) {
         const term = this.state.terminos[index];
         const total = Number(this.state.totalProveedor) || 0;
@@ -77,6 +101,62 @@ export class componente_terminos_condiciones extends Component {
 
     formatCurrency(value) {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value || 0);
+    }
+
+    // --- Detalle de Compra (reutilizando componente_detalle_racks) ---
+    onEditarDetalleCompra(r) {
+        const esNuevo = !r;
+        const fila = r
+            ? { ...r }
+            : {
+                id: 0,
+                numero: this.state.detalleCompra.length + 1,
+                rackNombre: "",
+                rackClave: "",
+                productoId: 0,
+                rackId: false,
+                precioUnitario: 0,
+                cantidadRacks: 1,
+                costoTotal: 0,
+                almacenaje: 0,
+                almacenajeTotal: 0,
+                colorId: false,
+                colorHex: "#cccccc",
+                colorClave: "",
+            };
+        fila.pedidoId = this.state.pedidoId;
+
+        this.dialogService.add(componente_detalle_racks, {
+            title: esNuevo ? _t("Agregar Rack a Compra") : _t("Editar Rack de Compra"),
+            objeto: fila,
+            confirm: (rEditado) => {
+                if (esNuevo) {
+                    rEditado.numero = this.state.detalleCompra.length + 1;
+                    this.state.detalleCompra.push(rEditado);
+                } else {
+                    const idx = this.state.detalleCompra.findIndex(
+                        (item) => item.numero === rEditado.numero
+                    );
+                    if (idx !== -1) {
+                        this.state.detalleCompra[idx] = rEditado;
+                    }
+                }
+                this.state.detalleCompra = [...this.state.detalleCompra];
+                this.recalcularTotalDesdeCompra();
+            },
+            cancel: () => {},
+        });
+    }
+
+    onEliminarDetalleCompra(index) {
+        if (index >= 0 && index < this.state.detalleCompra.length) {
+            this.state.detalleCompra.splice(index, 1);
+            this.state.detalleCompra.forEach((item, i) => {
+                item.numero = i + 1;
+            });
+            this.state.detalleCompra = [...this.state.detalleCompra];
+            this.recalcularTotalDesdeCompra();
+        }
     }
 
     onDescargarPDF() {
@@ -114,11 +194,11 @@ export class componente_terminos_condiciones extends Component {
         this.state.editado = true;
     }
 
-    async obtenerPDF(){
-        if(!this.state.pedidoId || this.state.pedidoId === 0){
+    async obtenerPDF() {
+        if (!this.state.pedidoId || this.state.pedidoId === 0) {
             return;
         }
-        try{
+        try {
             const resultado = await this.orm.call(
                 "rastreo.pedido",
                 "obtener_pdf",
@@ -127,29 +207,30 @@ export class componente_terminos_condiciones extends Component {
                     this.state.documentoNombre
                 ]
             );
-            if (resultado && resultado.success){
+            if (resultado && resultado.success) {
                 this.state.PDF = resultado.pdf || "";
                 this.state.PDFNombre = resultado.filename || "";
             }
-        }catch(e){
+        } catch (e) {
             this.notification.add("Hubo un error al obtener el PDF: " + (e.message || e), { type: "danger" });  
         }
     }
 
-    nuevoTermino(){
-        if(this.state.terminos.length >= 4){
+    nuevoTermino() {
+        if (this.state.terminos.length >= 4) {
             this.notification.add("Solo se permite un máximo de 4 términos de pago.", { type: "warning" });
             return;
         }
         this.state.terminos.push({
             nombre: `Término ${this.state.terminos.length + 1}`,
             porcentaje: 0,
-            cantidad: 0
+            cantidad: 0,
+            fecha_compromiso: "",
         });
         this.state.editado = true;
     }
 
-    eliminarTermino(index){
+    eliminarTermino(index) {
         this.state.terminos.splice(index, 1);
         this.state.editado = true;
     }
@@ -164,11 +245,12 @@ export class componente_terminos_condiciones extends Component {
             });
         });
     }
+
     onConfirmarInvoice() {
         return new Promise((resolve) => {
             this.dialogService.add(ConfirmationDialog, {
                 title: _t("Esta Acción no se podre deshacer"),
-                body: _t("¿Este es el Invoice Correcto?" + this.state.invoice),
+                body: _t("¿Este es el Invoice Correcto? ") + this.state.invoice,
                 confirm: () => resolve(true),
                 cancel: () => resolve(false),
             });
@@ -224,19 +306,23 @@ export class componente_terminos_condiciones extends Component {
                     this.state.terminos,
                     total,
                     this.state.invoice,
-                    this.state.nuevo,
+                    this.state.nuevo || this.state.editado,
                     this.state.origen,
                     this.state.destino,
-                    this.state.ETD || false,
+                    this.state.ETD_contrato || false,
+                    this.state.ETA_contrato || false,
+                    this.state.detalleCompra,
                 ]
             );
             if (resultado && resultado.success) {
                 this.notification.add("Guardado exitosamente", { type: "success" }); 
                 if (this.props.confirm) {
-                    this.props.confirm(this.state.terminos, this.state.totalProveedor, {
+                    await this.props.confirm(this.state.terminos, this.state.totalProveedor, {
                         origen: this.state.origen,
                         destino: this.state.destino,
-                        ETD: this.state.ETD,
+                        ETD_contrato: this.state.ETD_contrato,
+                        ETA_contrato: this.state.ETA_contrato,
+                        detalleCompra: this.state.detalleCompra,
                     });
                 }
                 this.props.close();  

@@ -3,25 +3,29 @@
     <t t-name="rastreo_paquetes.componente_terminos_condiciones_embed">
         <Dialog title="'Edición de ' + (state.documentoNombre or '')" size="'xl'">
             <div class="row">               
-                <div class="col-md-6">
+                <div class="col-md-7">
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Total del Proveedor ($):</label>
-                        <input type="number"
-                               step="0.01"
-                               class="form-control"
-                               placeholder="0.00"
-                               t-model.number="state.totalProveedor"
-                               t-on-input="recalcularMontos"/>
-                        
-                            <label class="form-label fw-bold">Invoice :</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Total del Proveedor ($):</label>
+                            <input type="number"
+                                   step="0.01"
+                                   class="form-control"
+                                   placeholder="0.00"
+                                   t-model.number="state.totalProveedor"
+                                   t-on-input="recalcularMontos"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Invoice:</label>
                             <input type="text"
-                               class="form-control"
-                               t-model="state.invoice"/>
+                                   class="form-control"
+                                   t-model="state.invoice"
+                                   t-on-input="() => state.editado = true"/>
+                        </div>
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label fw-bold">Origen:</label>
                             <input type="text"
                                    class="form-control"
@@ -29,7 +33,7 @@
                                    t-model="state.origen"
                                    t-on-input="() => state.editado = true"/>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label fw-bold">Destino:</label>
                             <input type="text"
                                    class="form-control"
@@ -37,16 +41,84 @@
                                    t-model="state.destino"
                                    t-on-input="() => state.editado = true"/>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label fw-bold">ETD (Contrato):</label>
                             <input type="date"
                                    class="form-control"
-                                   t-model="state.ETD"
+                                   t-model="state.ETD_contrato"
+                                   t-on-change="() => state.editado = true"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">ETA (Contrato):</label>
+                            <input type="date"
+                                   class="form-control"
+                                   t-model="state.ETA_contrato"
                                    t-on-change="() => state.editado = true"/>
                         </div>
                     </div>
 
+                    <!-- Detalle de Compra (Racks del contrato) -->
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold mb-0">
+                            <i class="fa fa-cubes me-1"/> Detalle de Compra:
+                        </label>
+                        <button class="btn btn-sm btn-outline-primary"
+                                t-on-click="() => this.onEditarDetalleCompra()">
+                            <i class="fa fa-plus me-1"/> Agregar Rack
+                        </button>
+                    </div>
 
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th class="text-center">Color</th>
+                                    <th class="text-end">Costo</th>
+                                    <th class="text-end">Cant.</th>
+                                    <th class="text-end">SubTotal</th>
+                                    <th class="text-center" style="width: 80px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="state.detalleCompra and state.detalleCompra.length > 0">
+                                    <tr t-foreach="state.detalleCompra" t-as="r" t-key="r.id or r.numero">
+                                        <td><t t-esc="r.rackNombre or ''"/></td>
+                                        <td class="text-center">
+                                            <span t-if="r.colorId"
+                                                  class="badge border"
+                                                  t-att-style="'background-color:' + (r.colorHex or '#ccc') + '; color: #000;'">
+                                                <t t-esc="r.colorClave or 'Color'"/>
+                                            </span>
+                                            <span t-else="" class="text-muted small">-</span>
+                                        </td>
+                                        <td class="text-end"><t t-esc="formatCurrency(r.precioUnitario)"/></td>
+                                        <td class="text-end"><t t-esc="r.cantidadRacks or 0"/></td>
+                                        <td class="text-end fw-bold"><t t-esc="formatCurrency(r.costoTotal)"/></td>
+                                        <td class="text-center">
+                                            <button class="btn btn-sm btn-link p-1"
+                                                    t-on-click="() => this.onEditarDetalleCompra(r)">
+                                                <i class="fa fa-pencil"/>
+                                            </button>
+                                            <button class="btn btn-sm btn-link text-danger p-1"
+                                                    t-on-click="() => this.onEliminarDetalleCompra(r_index)">
+                                                <i class="fa fa-trash-o"/>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-else="">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-2">
+                                            Sin racks registrados en la compra.
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Términos de Pago -->
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label fw-bold mb-0">Términos de Pago (1 a 4):</label>
                         <button class="btn btn-sm btn-outline-primary"
@@ -60,9 +132,10 @@
                         <thead>
                             <tr>
                                 <th>Término</th>
-                                <th class="text-end" style="width: 100px;">%</th>
+                                <th class="text-end" style="width: 85px;">%</th>
                                 <th class="text-end">Cantidad</th>
-                                <th class="text-center" style="width: 50px;">Acción</th>
+                                <th style="width: 140px;">Fecha de Pago</th>
+                                <th class="text-center" style="width: 45px;">Acción</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -72,6 +145,7 @@
                                         <input type="text" 
                                                class="form-control form-control-sm" 
                                                t-model="t.nombre" 
+                                               t-on-input="() => state.editado = true"
                                                placeholder="Ej: Anticipo"/>
                                     </td>
                                     <td class="text-end">
@@ -84,6 +158,12 @@
                                     <td class="text-end">
                                         <span class="fw-bold text-success"><t t-esc="formatCurrency(t.cantidad)"/></span>
                                     </td>
+                                    <td>
+                                        <input type="date"
+                                               class="form-control form-control-sm"
+                                               t-model="t.fecha_compromiso"
+                                               t-on-change="() => state.editado = true"/>
+                                    </td>
                                     <td class="text-center">
                                         <button class="btn btn-sm" 
                                                 t-on-click="() => this.eliminarTermino(t_index)">
@@ -94,7 +174,7 @@
                             </t>
                             <t t-else="">
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted py-3">
+                                    <td colspan="5" class="text-center text-muted py-3">
                                         Agregue al menos un término de pago.
                                     </td>
                                 </tr>
@@ -110,9 +190,9 @@
                     </div>
                 </div>
 
-                <div class="col-md-6 border-start ps-md-4">
+                <div class="col-md-5 border-start ps-md-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Nombre del archivo: </label>
+                        <label class="form-label fw-bold">Nombre del archivo:</label>
                         <input type="text"
                                class="form-control"
                                placeholder="Ej: contrato_proveedor.pdf"

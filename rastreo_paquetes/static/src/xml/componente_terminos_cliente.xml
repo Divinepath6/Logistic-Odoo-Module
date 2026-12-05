@@ -4,17 +4,30 @@
         <Dialog title="'Edición de Términos de Pago - Cliente'" size="'lg'">
             <div class="row">
                 <div class="col-12">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Total del Cliente (USD):</label>
-                        <input type="number"
-                               class="form-control"
-                               t-model.number="state.totalCliente"
-                               readonly="readonly"
-                               />
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Total del Cliente:</label>
+                            <input type="number"
+                                   class="form-control"
+                                   t-model="state.totalCliente"
+                                   readonly="readonly"/>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">ETD (Compromiso):</label>
+                            <input type="date"
+                                   class="form-control"
+                                   t-model="state.ETD_compromiso"/>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">ETA (Compromiso):</label>
+                            <input type="date"
+                                   class="form-control"
+                                   t-model="state.ETA_compromiso"/>
+                        </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label fw-bold mb-0">Términos de Pago (1 a 4):</label>
+                        <label class="form-label fw-bold mb-0">Términos de Pago:</label>
                         <button class="btn btn-sm btn-outline-primary"
                                 t-if="state.terminos.length &lt; 4"
                                 t-on-click="nuevoTermino">
@@ -26,8 +39,9 @@
                         <thead>
                             <tr>
                                 <th>Término</th>
-                                <th class="text-end" style="width: 100px;">%</th>
-                                <th class="text-end">Cantidad (USD)</th>
+                                <th class="text-end" style="width: 95px;">%</th>
+                                <th class="text-end">Cantidad: </th>
+                                <th style="width: 145px;">Fecha</th>
                                 <th class="text-center" style="width: 50px;">Acción</th>
                             </tr>
                         </thead>
@@ -50,6 +64,11 @@
                                     <td class="text-end">
                                         <span class="fw-bold text-success"><t t-esc="formatCurrency(t.cantidad)"/></span>
                                     </td>
+                                    <td>
+                                        <input type="date"
+                                               class="form-control form-control-sm"
+                                               t-model="t.fecha_compromiso"/>
+                                    </td>
                                     <td class="text-center">
                                         <button class="btn btn-sm btn-outline-danger" 
                                                 t-on-click="() => this.eliminarTermino(t_index)">
@@ -60,7 +79,7 @@
                             </t>
                             <t t-else="">
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted py-3">
+                                    <td colspan="5" class="text-center text-muted py-3">
                                         Agregue al menos un término de pago para el cliente.
                                     </td>
                                 </tr>

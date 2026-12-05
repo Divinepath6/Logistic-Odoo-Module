@@ -46,7 +46,7 @@ class rastreo_rack_color(models.Model):
                     'nombre': vals.get('nombre'),
                     'color_hex': vals.get('color_hex')
                 })
-                return { "success": True , "id" : nuevo_color.id} 
+                return { "success": True , "id" : color.id} 
         
         nuevo_color = self.create({
             'clave': vals.get('clave'),

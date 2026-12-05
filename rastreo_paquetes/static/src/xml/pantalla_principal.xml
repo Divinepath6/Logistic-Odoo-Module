@@ -112,8 +112,8 @@
                             <div class="odoo-table">
 
                                 <div class="odoo-table-header"
-                                    t-att-style="'grid-template-columns: 60px ' + state.colWidths.map(w => w + 'px').join(' ')">
-                                    <div class="odoo-th">Acciones</div>
+                                    t-att-style="'grid-template-columns: 50px ' + state.colWidths.map(w => w + 'px').join(' ')">
+                                    <div class="odoo-th"></div>
                                     <t t-foreach="state.headers" t-as="header" t-key="header_index">
                                         <div class="odoo-th resizable" t-att-data-col="header_index">
                                             <span class="truncate" t-esc="header.label" />
@@ -125,7 +125,7 @@
                                 <div class="odoo-table-body">
                                     <div class="odoo-table-row" t-foreach="state.pedidos" t-as="p"
                                         t-key="p.id"
-                                        t-att-style="'grid-template-columns: 80px ' + state.colWidths.map(w => w + 'px').join(' ')">
+                                        t-att-style="'grid-template-columns: 50px ' + state.colWidths.map(w => w + 'px').join(' ')">
 
                                         <div class="odoo-td odoo-td-actions">
                                             <button type="button" class="odoo-btn-icon"

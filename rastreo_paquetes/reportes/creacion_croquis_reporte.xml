@@ -60,11 +60,13 @@
                     margin: 0;
                     background: none;
                     box-sizing: border-box;
-                    width: 207mm;
-                    overflow: hidden;
+                    width: 100%;
+                    line-height: 0;
+                    font-size: 0;
                 }
                 .croquis-svg-full {
-                    display: block;
+                    display: inline-block;
+                    vertical-align: top;
                     margin: 0;
                 }
                 .texto {
@@ -76,6 +78,7 @@
 
             <!-- Cálculo dinámico de altura disponible en hoja Carta (275.4mm imprimibles) -->
             <t t-set="h_p1" t-value="222"/>
+            <t t-set="k" t-value="1.25"/>
             <t t-if="not datos.get('imprimirPasillos', True) and not datos.get('imprimirSeparaciones', True)">
                 <t t-set="h_p1" t-value="h_p1 + 4"/>
             </t>
@@ -121,9 +124,9 @@
 
                     <t t-if="datos.get('bodegas') and len(datos['bodegas']) &gt; 0">
                         <t t-call="rastreo_paquetes.croquis_svg_bodega">
-                            <t t-set="bodega" t-value="datos['bodegas'][0]"/>
-                            <t t-set="plano_height" t-value="'%smm' % h_p1"/>
-                        </t>
+                        <t t-set="bodega" t-value="datos['bodegas'][0]"/>
+                        <t t-set="plano_h" t-value="h_p1"/>
+                    </t>
                     </t>
                 </div>
             </div>
@@ -154,7 +157,7 @@
 
                             <t t-call="rastreo_paquetes.croquis_svg_bodega">
                                 <t t-set="bodega" t-value="b"/>
-                                <t t-set="plano_height" t-value="'234mm'"/>
+                                <t t-set="plano_h" t-value="234"/>
                             </t>
                         </div>
                     </div>
@@ -255,7 +258,7 @@
         </table>
 
         <div class="plano-marco"
-             t-attf-style="height: #{plano_height or '222mm'};">
+            t-attf-style="text-align: #{'center' if datos.get('alineacionCroquis') == 'center' else 'left'};">
             <t t-call="rastreo_paquetes.croquis_svg_doc"/>
         </div>
     </template>
@@ -267,15 +270,19 @@
         <t t-set="vb_y" t-value="bodega['layout']['offsetY'] - pad_top"/>
         <t t-set="vb_w" t-value="bodega['layout']['ancho'] + (pad * 2)"/>
         <t t-set="vb_h" t-value="bodega['layout']['largo'] + pad + pad_top"/>
-        <t t-set="svg_h" t-value="plano_height or '222mm'"/>
+
+        <t t-set="aspect"   t-value="vb_w / (vb_h * 1.0)"/>
+        <t t-set="max_w_mm" t-value="207.0 * k"/>
+        <t t-set="max_h_mm" t-value="plano_h * k"/>
+        <t t-set="svg_w_mm" t-value="min(max_w_mm, max_h_mm * aspect)"/>
+        <t t-set="svg_h_mm" t-value="svg_w_mm / aspect"/>
 
         <svg xmlns="http://www.w3.org/2000/svg"
-             width="207mm"
-             t-att-height="svg_h"
-             t-attf-style="width: 207mm; height: #{svg_h}; display: block; margin: 0;"
-             t-att-viewBox="'%s %s %s %s' % (vb_x, vb_y, vb_w, vb_h)"
-             class="croquis-svg-full"
-             t-att-preserveAspectRatio="'xMidYMin meet' if datos.get('alineacionCroquis') == 'center' else 'xMinYMin meet'">
+            t-att-width="'%.2fmm' % svg_w_mm"
+            t-att-height="'%.2fmm' % svg_h_mm"
+            t-att-viewBox="'%s %s %s %s' % (vb_x, vb_y, vb_w, vb_h)"
+            preserveAspectRatio="xMidYMin meet"
+            class="croquis-svg-full">
 
             <rect t-att-x="bodega['layout']['offsetX']"
                   t-att-y="bodega['layout']['offsetY']"

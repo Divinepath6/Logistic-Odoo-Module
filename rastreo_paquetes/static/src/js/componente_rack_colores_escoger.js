@@ -10,7 +10,7 @@ export class componente_rack_colores_escoger extends Component {
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
-
+        
         this.state = useState({
             colores: [],
             cargando: true,

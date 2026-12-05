@@ -372,8 +372,8 @@
 }
 
 .odoo-badge {
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.75rem;
+    padding: 0.125rem 0.4rem;
+    border-radius: 0.5rem;
     font-size: 0.75rem;
     font-weight: 600;
     display: inline-block;
@@ -382,7 +382,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.odoo-badge-warning { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.odoo-badge-warning { background-color: #fef3c7; color: #92330e; border: 1px solid #fde378; }
 
 .odoo-th.resizable { position: relative; padding-right: 1.125rem; }
 .resizer {
@@ -475,7 +475,7 @@
 .aviso-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.25em 0.75em;
+    padding: 0.25em 0.5m;
     border-radius: 0.75em;
     font-size: 0.8em;
     font-weight: 600;
@@ -489,23 +489,23 @@
 
 /* Verde - información */
 .aviso-info {
-    background-color: #e6f4ea;
-    color: #1e7e34;
-    border-color: #b7e1c1;
+    background-color: #e2fdea;
+    color: #1d8c37;
+    border-color: #abdcb6;
 }
 
 /* Amarillo - media */
 .aviso-media {
-    background-color: #fff8e1;
-    color: #8a6d1f;
-    border-color: #ffe8a1;
+    background-color: #fff4d1;
+    color: #a27f1e;
+    border-color: #fce9af;
 }
 
 /* Rojo - urgente */
 .aviso-urgente {
-    background-color: #fdecea;
-    color: #b3261e;
-    border-color: #f5c2c0;
+    background-color: #fadedb;
+    color: #c12018;
+    border-color: #ffd2d0;
 }
 
 /* ============================================================

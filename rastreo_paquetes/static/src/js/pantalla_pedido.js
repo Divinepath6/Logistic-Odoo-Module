@@ -56,6 +56,7 @@ export class PantallaPedido extends Component {
 
             // Listas de detalles
             detalleRacks: [],
+            detalleCompra: [],
             detalleCliente: [],
             detalleProveedor: [],
             actualizaciones: [],
@@ -117,7 +118,12 @@ export class PantallaPedido extends Component {
             // fechas
             ETA: "",
             ETD: "",
+            ETD_contrato: "",
+            ETA_contrato: "",
+            ETD_compromiso: "",
+            ETA_compromiso: "",
             CRD: "",
+
             fecha_compromiso_proveedor_1: "",
             fecha_compromiso_proveedor_2: "",
             fecha_compromiso_proveedor_3: "",
@@ -150,7 +156,7 @@ export class PantallaPedido extends Component {
             );
 
             if (!resultado.success) {
-                this.notification.add("No se pudo cargar el pedido", { type: "danger" });
+                this.notification.add("Problema desconocido", { type: "danger" });
                 return;
             }
 
@@ -213,6 +219,8 @@ export class PantallaPedido extends Component {
             this.state.pdfAviso = !!p.pdf_aviso;
             this.state.pdfFlete = !!p.pdf_flete;
             this.state.pdfEvidenciaEntregado = !!p.pdf_evidencia_entregado;
+
+            this.state.detalleCompra = p.detalle_compra || [];
 
             this.state.actualizaciones = (p.actualizaciones || []).map((a) => ({
                 id: a.id,
@@ -357,6 +365,10 @@ export class PantallaPedido extends Component {
             this.state.fecha_creacion = p.fecha_creacion || "";
             this.state.ETA = p.ETA || "";
             this.state.ETD = p.ETD || "";
+            this.state.ETD_contrato = p.ETD_contrato || "";
+            this.state.ETA_contrato = p.ETA_contrato || "";
+            this.state.ETD_compromiso = p.ETD_compromiso || "";
+            this.state.ETA_compromiso = p.ETA_compromiso || "";
             this.state.fecha_termino_produccion = p.fecha_termino_produccion || "";
 
             this.state.fecha_compromiso_cliente_1 = p.fecha_compromiso_cliente_1 || "";
@@ -433,6 +445,28 @@ export class PantallaPedido extends Component {
         } finally {
             this.state.cargando = false;
         }
+    }
+
+    async oncambiarModena(ev) {
+        const valorAnterior = this.state.enDolares;
+        const nuevoValor = ev.target.checked;
+
+        ev.target.checked = valorAnterior;
+
+        this.dialogService.add(ConfirmationDialog, {
+            title: _t("¿Estás seguro?"),
+            body: nuevoValor
+                ? _t("¿Vas a cambiar la moneda de la cotizacion a Dolar?")
+                : _t("¿Vas a cambiar la moneda de la cotizacion a Pesos?"),
+            confirm: () => {
+                this.state.enDolares = nuevoValor;
+                ev.target.checked = nuevoValor;
+            },
+            cancel: () => {
+                this.state.enDolares = valorAnterior;
+                ev.target.checked = valorAnterior;
+            },
+        });
     }
 
     async onClickCambiarEstado() {
@@ -904,28 +938,37 @@ export class PantallaPedido extends Component {
             documentoNombre: documentoNombre,
             pdfContratoProveedor: this.state.pdfContratoProveedor,
             terminos: this.state.terminos,
+            detalleCompra: this.state.detalleCompra,
             totalProveedor: this.state.totalProveedor,
             numeroContrato: this.state.numeroContrato,
             origen: this.state.origen,
             destino: this.state.destino,
-            ETD: this.state.ETD,
+            ETD_contrato: this.state.ETD_contrato,
+            ETA_contrato: this.state.ETA_contrato,
         };
         this.dialogService.add(componente_terminos_condiciones, {
             title: "Confirmación",
             objeto: objeto,
-            confirm: async (terminos, totalProveedor, datosExtra) => {
-                if (datosExtra) {
-                    this.state.origen = datosExtra.origen ?? this.state.origen;
-                    this.state.destino = datosExtra.destino ?? this.state.destino;
-                    if (datosExtra.ETD && datosExtra.ETD !== this.state.ETD) {
-                        await this.orm.call("rastreo.pedido", "agregar_etd", [
-                            this.state.pedidoId,
-                            datosExtra.ETD,
-                            "ETD desde términos de proveedor",
-                        ]);
-                    }
-                }
-                await this.onGuardarDetalleGeneral();
+            confirm: async () => {
+                await this.cargarPedido();
+            },
+            cancel: () => {},
+        });
+    }
+
+    async terminosCondicionesCliente() {
+        const objeto = {
+            pedidoId: this.state.pedidoId,
+            totalCliente: this.state.totalCliente,
+            terminos: this.state.terminosCliente || [],
+            ETD_compromiso: this.state.ETD_compromiso,
+            ETA_compromiso: this.state.ETA_compromiso,
+        };
+        this.dialogService.add(componente_terminos_cliente, {
+            title: "Términos de Pago Cliente",
+            objeto: objeto,
+            confirm: async () => {
+                await this.cargarPedido();
             },
             cancel: () => {},
         });
@@ -943,21 +986,7 @@ export class PantallaPedido extends Component {
         });
     }
 
-    async terminosCondicionesCliente() {
-        const objeto = {
-            pedidoId: this.state.pedidoId,
-            totalCliente: this.state.totalCliente,
-            terminos: this.state.terminosCliente || [],
-        };
-        this.dialogService.add(componente_terminos_cliente, {
-            title: "Términos de Pago Cliente",
-            objeto: objeto,
-            confirm: async () => {
-                await this.cargarPedido();
-            },
-            cancel: () => {},
-        });
-    }
+  
 
     async onVerificarFechaTermino(index, ev) {
         const nuevoValor = ev.target.value;
