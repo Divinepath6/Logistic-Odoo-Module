@@ -75,6 +75,9 @@ export class PantallaCroquis extends Component {
             rackSeleccionadoAlmacenaje: 0.00,
             racksBase: 0,
 
+            foto: "",
+            fotoNombre: "",
+
             // Orillas
             sepParedArr: 30,
             sepParedAba: 30,
@@ -111,7 +114,7 @@ export class PantallaCroquis extends Component {
         });
 
         this.rackSelect = useRef("rackSelect");
-
+        this.fotoInput = useRef("fotoInput");
         const syncRackSelect = () => {
             const el = this.rackSelect.el;
             if (!el) return;
@@ -211,6 +214,9 @@ export class PantallaCroquis extends Component {
         this.state.costoEstimado = bodega.costoEstimado || 0;
         this.state.almacenajeTonelada = bodega.almacenajeTonelada || 0;
 
+        this.state.foto = bodega.foto || "";
+        this.state.fotoNombre = bodega.fotoNombre || "";
+
         this.state.tipoTecho = bodega.tipoTecho || "plano";
         this.state.orientacionTecho = bodega.orientacionTecho || "largo";
         this.state.alturaBodega = Number(bodega.alturaBodega) || 0;
@@ -279,6 +285,8 @@ export class PantallaCroquis extends Component {
             anchoBodega: 0,
             largoBodega: 0,
             comentarios: "",
+            foto: "",
+            fotoNombre: "",
             sepParedArr: 30,
             sepParedAba: 30,
             sepParedIzq: 30,
@@ -316,6 +324,8 @@ export class PantallaCroquis extends Component {
             anchoBodega: this.state.anchoBodega,
             largoBodega: this.state.largoBodega,
             comentarios: this.state.comentarios,
+            foto: this.state.foto || "",
+            fotoNombre: this.state.fotoNombre || "",
             sepParedArr: this.state.sepParedArr,
             sepParedAba: this.state.sepParedAba,
             sepParedIzq: this.state.sepParedIzq,
@@ -386,6 +396,8 @@ export class PantallaCroquis extends Component {
                         anchoBodega: b.ancho,
                         largoBodega: b.largo,
                         comentarios: b.descripcion,
+                        foto: b.foto || "",
+                        fotoNombre: b.foto_nombre || "",
                         sepParedArr: b.separacion_arriba,
                         sepParedAba: b.separacion_abajo,
                         sepParedIzq: b.separacion_izquierda,
@@ -449,6 +461,8 @@ export class PantallaCroquis extends Component {
                     detalleRacks: [],
                     colorId: false,
                     colorHex: "#cccccc",
+                    foto: "",
+                    fotoNombre: "",
                     colorClave: "",
                 });
                 this.state.bodegaIndex = 0;
@@ -893,7 +907,8 @@ export class PantallaCroquis extends Component {
                 altura_aire: Number(b.alturaAire) || altMin,
                 niveles: Number(b.nivelesCalculados) || 0,
                 rack_id: rackId,
-
+                foto: b.foto || false,
+                foto_nombre: b.fotoNombre || "",
                 minimo_horizontal: b.minimoPasilloX || 0,
                 minimo_vertical: b.minimoPasilloY || 0,
 
@@ -1219,6 +1234,52 @@ export class PantallaCroquis extends Component {
             costoEstimadoDisplay: `$${totalCosto.toFixed(2)}`,
             almacenajeToneladaDisplay: totalAlmacenaje.toFixed(3),
         };
+    }
+    get fotoPreviewSrc() {
+        const b64 = this.state.foto;
+        if (!b64) return "";
+        if (b64.startsWith("data:")) return b64;
+        let mime = "image/jpeg";
+        if (b64.startsWith("iVBOR")) mime = "image/png";
+        else if (b64.startsWith("R0lGOD")) mime = "image/gif";
+        else if (b64.startsWith("UklGR")) mime = "image/webp";
+        return `data:${mime};base64,${b64}`;
+    }
+
+    abrirSelectorFoto() {
+        if (this.fotoInput.el) {
+            this.fotoInput.el.click();
+        }
+    }
+
+    onFotoChange(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            this.notification.add("Selecciona un archivo de imagen válido (JPG, PNG, WEBP).", {
+                type: "warning",
+            });
+            ev.target.value = "";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = reader.result || "";
+            const base64 = result.includes(",") ? result.split(",")[1] : result;
+            this.state.foto = base64;
+            this.state.fotoNombre = file.name;
+            this.guardarBodegaActual();
+        };
+        reader.readAsDataURL(file);
+        ev.target.value = "";
+    }
+
+    onEliminarFoto() {
+        this.state.foto = "";
+        this.state.fotoNombre = "";
+        this.guardarBodegaActual();
     }
 }
 

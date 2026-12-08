@@ -599,8 +599,61 @@
                             <span class="odoo-result-value fw-bold" t-esc="totalesGlobales.almacenajeToneladaDisplay"/>
                         </div>
                     </div>
-                </div>
 
+                    <div class="odoo-field mt-2">
+                            <label class="odoo-label">Foto de la bodega:</label>
+
+                            <input type="file"
+                                   t-ref="fotoInput"
+                                   accept="image/*"
+                                   style="display: none;"
+                                   t-on-change="onFotoChange"/>
+
+                            <!-- Si NO hay foto cargada -->
+                            <t t-if="!fotoPreviewSrc">
+                                <div t-on-click="() => this.abrirSelectorFoto()"
+                                     style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1.25rem; text-align: center; background: #f8fafc; cursor: pointer; transition: border-color 0.2s;">
+                                    <i class="fa fa-camera" style="font-size: 1.5rem; color: #64748b; display: block; margin-bottom: 0.35rem;"/>
+                                    <span style="font-size: 0.85rem; font-weight: 600; color: #334155; display: block;">
+                                        Haz clic para subir una foto
+                                    </span>
+                                    <span style="font-size: 0.75rem; color: #94a3b8;">
+                                        PNG, JPG o WEBP
+                                    </span>
+                                </div>
+                            </t>
+
+                            <!-- Si YA hay foto cargada (Preview) -->
+                            <t t-else="">
+                                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem; background: #ffffff;">
+                                    <div style="position: relative; width: 100%; max-height: 220px; overflow: hidden; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
+                                        <img t-att-src="fotoPreviewSrc"
+                                             alt="Vista previa de bodega"
+                                             style="max-width: 100%; max-height: 220px; object-fit: contain; display: block;"/>
+                                    </div>
+
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem;">
+                                        <span class="text-truncate"
+                                              style="font-size: 0.78rem; color: #475569; max-width: 55%;"
+                                              t-esc="state.fotoNombre or 'imagen_bodega.jpg'"/>
+
+                                        <div style="display: flex; gap: 0.35rem;">
+                                            <button type="button"
+                                                    class="odoo-btn odoo-btn-sm odoo-btn-ghost"
+                                                    t-on-click="() => this.abrirSelectorFoto()">
+                                                <i class="fa fa-refresh"/> Cambiar
+                                            </button>
+                                            <button type="button"
+                                                    class="odoo-btn odoo-btn-sm btn-outline-danger"
+                                                    t-on-click="() => this.onEliminarFoto()">
+                                                <i class="fa fa-trash-o"/> Quitar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                </div>
             </div>
         </div>
     </t>

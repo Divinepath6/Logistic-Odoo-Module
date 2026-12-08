@@ -169,7 +169,6 @@
     <template id="croquis_svg_bodega">
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
             <tr>
-                <!-- Columna izquierda: Detalle de la bodega -->
                 <td style="vertical-align: middle; text-align: left; padding: 0;">
                     <h2 class="texto" style="margin: 0 0 1px 0;">
                         <t t-esc="bodega['bodegaNombre']"/>

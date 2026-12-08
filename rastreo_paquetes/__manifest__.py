@@ -94,6 +94,10 @@
 
             'rastreo_paquetes/static/src/js/componente_detalle_etd.js',
             'rastreo_paquetes/static/src/xml/componente_detalle_etd.xml',
+
+            'rastreo_paquetes/static/src/js/componente_historial_etd_eta.js',
+            'rastreo_paquetes/static/src/xml/componente_historial_etd_eta.xml',
+
         ],
     },
     'installable': True,

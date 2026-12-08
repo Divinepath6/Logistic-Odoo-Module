@@ -116,3 +116,10 @@ class rastreo_bodega(models.Model):
         digits=(10, 2),
         default=0.0,
     )
+    foto = fields.Binary(
+        string='Foto de la bodega',
+        attachment=True,
+    )
+    foto_nombre = fields.Char(
+        string='Nombre de la foto',
+    )

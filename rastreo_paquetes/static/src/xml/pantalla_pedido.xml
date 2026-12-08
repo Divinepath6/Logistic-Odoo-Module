@@ -255,79 +255,115 @@
                                 </span>
                             </h3>
 
-                            <label class="odoo-label" for="fecha_creacion">
-                                Fecha de creacion de pedido: </label>
-                            <input type="date"
-                                id="fecha_creacion"
-                                class="form-control"
-                                data-field="fecha_creacion"
-                                t-att-value="state.fecha_creacion"
-                                t-on-change="onVerificarFecha" />
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="fecha_creacion">
+                                        Fecha de creacion de pedido: </label>
+                                    <input type="date"
+                                        id="fecha_creacion"
+                                        class="form-control"
+                                        data-field="fecha_creacion"
+                                        t-att-value="state.fecha_creacion"
+                                        t-on-change="onVerificarFecha" />
+                                </div>
 
-                            <label class="odoo-label" for="fecha_termino_produccion"> Termino de
-                                producción: </label>
-                            <input type="date"
-                                id="fecha_termino_produccion"
-                                class="form-control"
-                                data-field="fecha_termino_produccion"
-                                t-att-value="state.fecha_termino_produccion"
-                                t-on-change="onVerificarFecha" />
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="fecha_termino_produccion"> Termino de
+                                        producción: </label>
+                                    <input type="date"
+                                        id="fecha_termino_produccion"
+                                        class="form-control"
+                                        data-field="fecha_termino_produccion"
+                                        t-att-value="state.fecha_termino_produccion"
+                                        t-on-change="onVerificarFecha" />
+                                </div>
 
-                            <label class="odoo-label" for="CRD"> Cargo Ready Date (CRD): </label>
-                            <input type="date"
-                                id="CRD"
-                                class="form-control"
-                                data-field="CRD"
-                                t-att-value="state.CRD"
-                                t-on-change="onVerificarFecha" />
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="CRD"> Cargo Ready Date (CRD): </label>
+                                    <input type="date"
+                                        id="CRD"
+                                        class="form-control"
+                                        data-field="CRD"
+                                        t-att-value="state.CRD"
+                                        t-on-change="onVerificarFecha" />
+                                </div>
 
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="ETD_contrato"> ETD del contrato: </label>
+                                    <input type="date"
+                                        id="ETD_contrato"
+                                        class="form-control"
+                                        data-field="ETD_contrato"
+                                        t-att-value="state.ETD_contrato"
+                                        readonly="readonly" />
+                                </div>
 
-                            <label class="odoo-label" for="ETD"> Estimated Time of Departure (ETD): </label>
-                            <input type="date"
-                                id="ETD"
-                                class="form-control"
-                                data-field="ETD"
-                                t-att-value="state.ETD"
-                                readonly="readonly" />
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="ETA_contrato"> ETA del contrato: </label>
+                                    <input type="date"
+                                        id="ETA_contrato"
+                                        class="form-control"
+                                        data-field="ETA_contrato"
+                                        t-att-value="state.ETA_contrato"
+                                        readonly="readonly" />
+                                </div>
 
-                            <label class="odoo-label" for="ETA"> Estimated Time of Arrival (ETA): </label>
-                            <input type="date"
-                                id="ETA"
-                                class="form-control"
-                                data-field="ETA"
-                                t-att-value="state.ETA"
-                                readonly="readonly" />
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="ETD_compromiso"> ETD compromiso Cliente: </label>
+                                    <input type="date"
+                                        id="ETD_compromiso"
+                                        class="form-control"
+                                        data-field="ETD_compromiso"
+                                        t-att-value="state.ETD_compromiso"
+                                        readonly="readonly" />
+                                </div>
 
-                            <label class="odoo-label" for="ETA"> ETD del contrato: </label>
-                            <input type="date"
-                                id="ETD_contrato"
-                                class="form-control"
-                                data-field="ETD_contrato"
-                                t-att-value="state.ETD_contrato"
-                                readonly="readonly" />
-                            
-                            <label class="odoo-label" for="ETA"> ETA del contrato: </label>
-                            <input type="date"
-                                id="ETA_contrato"
-                                class="form-control"
-                                data-field="ETA_contrato"
-                                t-att-value="state.ETA_contrato"
-                                readonly="readonly" />
+                                <div class="col-12 col-md-6">
+                                    <label class="odoo-label" for="ETA_compromiso"> ETA compromiso Cliente: </label>
+                                    <input type="date"
+                                        id="ETA_compromiso"
+                                        class="form-control"
+                                        data-field="ETA_compromiso"
+                                        t-att-value="state.ETA_compromiso"
+                                        readonly="readonly" />
+                                </div>
 
-                            <label class="odoo-label" for="ETA"> ETD compromiso Cliente: </label>
-                            <input type="date"
-                                id="ETD_compromiso"
-                                class="form-control"
-                                data-field="ETD_compromiso"
-                                t-att-value="state.ETD_compromiso"
-                                readonly="readonly" />
-                            <label class="odoo-label" for="ETA"> ETA compromiso Cliente: </label>
-                            <input type="date"
-                                id="ETA_compromiso"
-                                class="form-control"
-                                data-field="ETA_compromiso"
-                                t-att-value="state.ETA_compromiso"
-                                readonly="readonly" />
+                                <!-- ETD: Toda la columna con botón Ver -->
+                                <div class="col-12">
+                                    <label class="odoo-label" for="ETD"> Estimated Time of Departure (ETD): </label>
+                                    <div class="d-flex gap-2">
+                                        <input type="date"
+                                            id="ETD"
+                                            class="form-control"
+                                            data-field="ETD"
+                                            t-att-value="state.ETD"
+                                            readonly="readonly" />
+                                        <button type="button"
+                                            class="odoo-btn odoo-btn-primary"
+                                            t-on-click="() => this.abrirHistorialEtdEta('ETD')">
+                                            <i class="fa fa-eye" /> Ver
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- ETA: Toda la columna con botón Ver -->
+                                <div class="col-12">
+                                    <label class="odoo-label" for="ETA"> Estimated Time of Arrival (ETA): </label>
+                                    <div class="d-flex gap-2">
+                                        <input type="date"
+                                            id="ETA"
+                                            class="form-control"
+                                            data-field="ETA"
+                                            t-att-value="state.ETA"
+                                            readonly="readonly" />
+                                        <button type="button"
+                                            class="odoo-btn odoo-btn-primary"
+                                            t-on-click="() => this.abrirHistorialEtdEta('ETA')">
+                                            <i class="fa fa-eye" /> Ver
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -554,7 +590,7 @@
                                     <i class="oi" data-icon="check" />
                                 </t>
                                 <t t-else="">
-                                    <span class="text-muted">No cargado </span>
+                                    <span class="text-muted">No cargados </span>
                                 </t>
                                 <button type="button"
                                     class="odoo-btn odoo-btn-sm odoo-btn-primary ms-auto"
@@ -838,9 +874,7 @@
 
                     <div class="odoo-card">
 
-                        <div class="odoo-card-title">
-                            <i class="fa fa-cubes" /> Detalle de Racks </div>
-
+                        <div class="odoo-card-title"> Detalle de Cliente </div>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle">
                                 <thead>
@@ -944,13 +978,13 @@
                                                 </t>
                                             </td>
                                             <td class="text-end">
-                                                $ <t t-esc="Number(c.precioUnitario || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" />
+                                                <t t-esc="formatCurrency(c.precioUnitario)" />
                                             </td>
                                             <td class="text-end">
                                                 <t t-esc="c.cantidadRacks or 0" />
                                             </td>
                                             <td class="text-end fw-bold">
-                                                $ <t t-esc="Number(c.costoTotal || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" />
+                                                <t t-esc="formatCurrency(c.costoTotal)" />
                                             </td>
                                         </tr>
                                     </t>
@@ -966,101 +1000,6 @@
                         </div>
                     </div>
                     
-                    <!-- HISTORIAL DE ETDs -->
-                    <div class="odoo-card">
-                        <div class="odoo-card-title">
-                            <i class="fa fa-calendar" /> Historial de ETDs </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>N° ETD</th>
-                                        <th>Fecha</th>
-                                        <th>Observación</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="state.listaEtds and state.listaEtds.length">
-                                        <tr t-foreach="state.listaEtds" t-as="etd"
-                                            t-key="etd.id or etd.numero or etd_index">
-                                            <td>
-                                                <strong>#<t t-esc="etd.numero" /></strong>
-                                            </td>
-                                            <td>
-                                                <t t-esc="etd.fecha or ''" />
-                                            </td>
-                                            <td>
-                                                <t t-esc="etd.texto or ''" />
-                                            </td>
-                                        </tr>
-                                    </t>
-                                    <t t-else="">
-                                        <tr>
-                                            <td colspan="3" class="text-center text-muted">
-                                                Sin ETDs registrados
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="text-center">
-                            <button type="button"
-                                class="odoo-btn odoo-btn-block odoo-btn-ghost"
-                                t-on-click="() => this.onEditarDetalleEtd()">
-                                <i class="fa fa-plus" /> Agregar Nuevo ETD </button>
-                        </div>
-                    </div>
-
-                    <!-- HISTORIAL DE ETAs -->
-                    <div class="odoo-card">
-                        <div class="odoo-card-title">
-                            <i class="fa fa-calendar" /> Historial de ETAs </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>N° ETA</th>
-                                        <th>Fecha</th>
-                                        <th>Observación</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="state.listaEtas and state.listaEtas.length">
-                                        <tr t-foreach="state.listaEtas" t-as="eta"
-                                            t-key="eta.id or eta.numero or eta_index">
-                                            <td>
-                                                <strong>#<t t-esc="eta.numero" /></strong>
-                                            </td>
-                                            <td>
-                                                <t t-esc="eta.fecha or ''" />
-                                            </td>
-                                            <td>
-                                                <t t-esc="eta.texto or ''" />
-                                            </td>
-                                        </tr>
-                                    </t>
-                                    <t t-else="">
-                                        <tr>
-                                            <td colspan="4" class="text-center text-muted">
-                                                Sin ETAs registradas
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="text-center">
-                            <button type="button"
-                                class="odoo-btn odoo-btn-block odoo-btn-ghost"
-                                t-on-click="() => this.onEditarDetalleEta()">
-                                <i class="fa fa-plus" /> Agregar Nueva ETA </button>
-                        </div>
-                    </div>
                 </div>
 
             </div>

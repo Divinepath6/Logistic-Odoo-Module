@@ -116,6 +116,10 @@ class rastreo_bodega_cliente(models.Model):
                 altura_bodega = float(b.get('altura_bodega') or 0.0)
                 altura_baja = float(b.get('altura_baja') or 0.0) if tipo_techo != 'plano' else altura_bodega
 
+                foto_b64 = b.get('foto') or False
+                if isinstance(foto_b64, str) and ',' in foto_b64:
+                    foto_b64 = foto_b64.split(',', 1)[1]
+
                 bodega_creada = Bodega.create({
                     'bodega_cliente_id': bodega_cliente.id,
                     'nombre': b.get('nombre') or '',
@@ -145,6 +149,8 @@ class rastreo_bodega_cliente(models.Model):
                     'separacion_derecha': int(b.get('separacion_derecha') or 30),
                     'racks_ocupados': int(b.get('racks_ocupados') or 0),
                     'entrada': tiene_entrada,
+                    'foto': foto_b64,
+                    'foto_nombre': b.get('foto_nombre') or '',
                 })
 
                 racks_info.append({
@@ -307,6 +313,9 @@ class rastreo_bodega_cliente(models.Model):
                 [('bodega_adicional_id', '=', b.id)],
                 order='numero',
             )
+            foto_b64 = ''
+            if b.foto:
+                foto_b64 = b.foto.decode('utf-8') if isinstance(b.foto, bytes) else str(b.foto)
             for d in detalle_adicional:
                 detalle_racks.append({
                     'numero': d.numero or 0,
@@ -350,6 +359,8 @@ class rastreo_bodega_cliente(models.Model):
                 'racks_ocupados': int(b.racks_ocupados or 0),
                 'entrada': bool(b.entrada),
                 'detalle_racks': detalle_racks or [],
+                'foto': foto_b64,
+                'foto_nombre': b.foto_nombre or '',
             })
 
         return {

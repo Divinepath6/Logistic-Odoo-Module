@@ -17,6 +17,7 @@ import { componente_terminos_cliente } from "./componente_terminos_cliente";
 import { componente_escoger_proveedor } from "./componente_escoger_proveedor";
 import { componente_cotizacion_aduana } from "./componente_cotizacion_aduana";
 import { componente_confirmar_eliminar } from "./componente_confirmar_eliminar";
+import { componente_historial_etd_eta } from "./componente_historial_etd_eta";
 
 export class PantallaPedido extends Component {
     static components = {
@@ -31,6 +32,7 @@ export class PantallaPedido extends Component {
         componente_terminos_cliente,
         componente_escoger_proveedor,
         componente_confirmar_eliminar,
+        componente_historial_etd_eta
     };
 
     setup() {
@@ -1097,6 +1099,29 @@ export class PantallaPedido extends Component {
         } finally {
             this.state.cargando = false;
         }
+    }
+
+    formatCurrency(value) {
+        const num = Number(value) || 0;
+        return "$ " + num.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    }
+    
+    abrirHistorialEtdEta(tipo) {
+        const esEtd = tipo === "ETD";
+        this.dialogService.add(componente_historial_etd_eta, {
+            title: esEtd ? _t("Historial de ETDs") : _t("Historial de ETAs"),
+            objeto: {
+                tipo: tipo,
+                pedidoId: this.state.pedidoId,
+                lista: esEtd ? this.state.listaEtds : this.state.listaEtas,
+            },
+            confirm: async () => {
+                await this.cargarPedido();
+            },
+        });
     }
 }
 

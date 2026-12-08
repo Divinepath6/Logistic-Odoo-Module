@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="rastreo_paquetes.componente_historial_etd_eta">
+        <Dialog title="tituloDialogo" size="'lg'">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-muted small">
+                    Registros históricos de <t t-esc="state.tipo"/> del pedido
+                </span>
+                <button type="button"
+                        class="odoo-btn odoo-btn-sm odoo-btn-primary"
+                        t-on-click="onAgregarNuevo">
+                    <i class="fa fa-plus" />
+                    <t t-if="esEtd"> Agregar Nuevo ETD</t>
+                    <t t-else=""> Agregar Nueva ETA</t>
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-striped align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 90px;">N° <t t-esc="state.tipo"/></th>
+                            <th style="width: 140px;">Fecha</th>
+                            <th>Observación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="state.lista and state.lista.length">
+                            <tr t-foreach="state.lista" t-as="item" t-key="item.id or item.numero or item_index">
+                                <td>
+                                    <strong>#<t t-esc="item.numero" /></strong>
+                                </td>
+                                <td>
+                                    <t t-esc="item.fecha or ''" />
+                                </td>
+                                <td>
+                                    <t t-esc="item.texto or ''" />
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-else="">
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">
+                                    Sin <t t-esc="state.tipo"/>s registrados
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-secondary" t-on-click="onCerrar">
+                    Cerrar
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
