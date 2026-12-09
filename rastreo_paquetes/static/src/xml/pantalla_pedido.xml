@@ -246,7 +246,7 @@
 
                     <div class="odoo-card odoo-card-accent">
                         <div class="odoo-card-title">
-                            <i class="fa fa-info-circle" /> Fechas: </div>
+                            Fechas: </div>
                         <div class="cc-card">
 
                             <h3 class="cc-card-title">
@@ -371,7 +371,7 @@
                         <div
                             class="odoo-card-title d-flex align-items-center justify-content-between">
                             <span>
-                                <i class="fa fa-info-circle" /> Fechas limite de compromiso de Pago
+                                Fechas limite de compromiso de Pago
                                 cliente </span>
                         </div>
 
@@ -406,8 +406,7 @@
                     <!-- compromisos de pagoss -->
                     <div class="odoo-card odoo-card-accent">
                         <div class="odoo-card-title">
-                            <i class="fa fa-info-circle" /> Fechas límite de compromiso de pago -
-                            Proveedor </div>
+                            Fechas límite de compromiso de pago - Proveedor </div>
                         <div class="cc-card">
                             <t t-if="state.terminos and state.terminos.length > 0">
                                 <t t-foreach="state.terminos" t-as="t" t-key="t_index">
@@ -423,7 +422,7 @@
                                             %): </label>
                                         <input type="date"
                                             class="form-control"
-                                            t-model="t.fecha_compromiso"
+                                            t-att-value="t.fecha_compromiso"
                                             t-on-change="(ev) => this.onVerificarFechaTermino(t_index, ev)" />
                                     </div>
                                 </t>
@@ -437,7 +436,7 @@
 
                     <div class="odoo-card">
                         <div class="odoo-card-title">
-                            <i class="fa fa-user" /> Cliente (Pagos registrados) </div>
+                            Cliente (Pagos registrados) </div>
 
                         <div class="table-responsive">
                             <table class="table table-sm align-middle">
@@ -516,7 +515,7 @@
 
                     <div class="odoo-card">
                         <div class="odoo-card-title">
-                            <i class="fa fa-flag" /> Estado del pedido </div>
+                            Estado del pedido </div>
 
                         <t t-set="estados_pedido"
                             t-value="[
@@ -576,7 +575,7 @@
 
                     <div class="odoo-card">
                         <div class="odoo-card-title">
-                            <i class="fa fa-folder-open" /> Terminos
+                            Terminos
                         </div>
 
                         <div class="odoo-result-row">
@@ -809,7 +808,7 @@
                     <!-- PROVEEDOR  -->
                     <div class="odoo-card">
                         <div class="odoo-card-title">
-                            <i class="fa fa-truck" /> Proveedor </div>
+                            Proveedor (Pagos registrados)</div>
 
                         <div class="table-responsive">
                             <table class="table table-sm align-middle">

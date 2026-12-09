@@ -46,7 +46,10 @@ class rastreo_bodega_cliente(models.Model):
         if not pedido.sale_order_id:
             raise UserError("El pedido no tiene una cotización de Odoo vinculada.")
 
-        codigo_moneda = 'USD' if en_dolares else 'MXN'
+        es_dolares = bool(en_dolares)
+        aplicar_iva = bool(con_iva)
+
+        codigo_moneda = 'USD' if es_dolares else 'MXN'
         moneda_activa = self.env['res.currency'].with_context(active_test=False).search(
             [('name', '=', codigo_moneda)], limit=1
         )
@@ -58,7 +61,7 @@ class rastreo_bodega_cliente(models.Model):
         Pricelist = self.env['product.pricelist']
         domain_pricelist = [('currency_id', '=', moneda_activa.id)]
 
-        if con_iva:
+        if aplicar_iva:
             pricelist = Pricelist.search(domain_pricelist + [('name', 'ilike', 'IVA')], limit=1)
             if not pricelist:
                 pricelist = Pricelist.search(domain_pricelist, limit=1)
@@ -69,31 +72,77 @@ class rastreo_bodega_cliente(models.Model):
 
         if not pricelist:
             pricelist = Pricelist.sudo().create({
-                'name': f"Tarifa {codigo_moneda}{' con IVA' if con_iva else ''}",
+                'name': f"Tarifa {codigo_moneda}{' con IVA' if aplicar_iva else ''}",
                 'currency_id': moneda_activa.id,
                 'company_id': pedido.sale_order_id.company_id.id,
             })
 
-        Tax = self.env['account.tax']
-        impuesto_iva_general = Tax.search([
+        Tax = self.env['account.tax'].with_context(active_test=False)
+        company_id = pedido.sale_order_id.company_id.id
+
+        impuesto_iva_incluido = Tax.search([
             ('type_tax_use', '=', 'sale'),
             ('amount', '=', 16.0),
-            ('price_include', '=', False),
-            ('company_id', '=', pedido.sale_order_id.company_id.id)
+            ('price_include', '=', True),
+            ('company_id', '=', company_id),
         ], limit=1)
+
+        if not impuesto_iva_incluido:
+            impuesto_iva_incluido = Tax.search([
+                ('name', '=', 'IVA 16% Incluido'),
+                ('type_tax_use', '=', 'sale'),
+                ('company_id', '=', company_id),
+            ], limit=1)
+
+        if impuesto_iva_incluido:
+            vals_tax = {}
+            if not impuesto_iva_incluido.active:
+                vals_tax['active'] = True
+            if 'price_include_override' in Tax._fields:
+                vals_tax['price_include_override'] = 'tax_included'
+            else:
+                vals_tax['price_include'] = True
+            if vals_tax:
+                impuesto_iva_incluido.sudo().write(vals_tax)
+        else:
+            impuesto_base = Tax.search([
+                ('type_tax_use', '=', 'sale'),
+                ('amount', '=', 16.0),
+                ('company_id', '=', company_id),
+            ], limit=1)
+            if impuesto_base:
+                copy_vals = {
+                    'name': 'IVA 16% Incluido (Cotizaciones)',
+                    'active': True,
+                }
+                if 'price_include_override' in Tax._fields:
+                    copy_vals['price_include_override'] = 'tax_included'
+                else:
+                    copy_vals['price_include'] = True
+                impuesto_iva_incluido = impuesto_base.sudo().copy(copy_vals)
 
         bodega_cliente = self.search([('pedido_id', '=', pedido_id)], limit=1)
 
         with self.env.cr.savepoint():
+            # Sincronizar siempre la moneda en rastreo.pedido y rastreo.bodega_cliente
+            pedido.write({
+                'en_dolares': es_dolares,
+                'currency_id': moneda_activa.id,
+            })
+
             if bodega_cliente:
-                bodega_cliente.write({'ubicacion': ubicacion or ''})
+                bodega_cliente.write({
+                    'ubicacion': ubicacion or '',
+                    'fecha_vencimiento': fecha_vencimiento or False,
+                    'en_dolares': es_dolares,
+                })
                 bodega_cliente.bodegas_ids.unlink()
             else:
                 bodega_cliente = self.create({
                     'ubicacion': ubicacion or '',
                     'pedido_id': pedido.id,
                     'fecha_vencimiento': fecha_vencimiento or False,
-                    'en_dolares' : en_dolares,
+                    'en_dolares': es_dolares,
                 })
 
             Bodega = self.env['rastreo.bodega']
@@ -131,14 +180,10 @@ class rastreo_bodega_cliente(models.Model):
                     'altura_baja': altura_baja,
                     'tipo_techo': tipo_techo,
                     'orientacion_techo': orientacion_techo,
-
-                    'minimo_horizontal':  int(b.get('minimo_horizontal') or 0),
+                    'minimo_horizontal': int(b.get('minimo_horizontal') or 0),
                     'minimo_vertical': int(b.get('minimo_vertical') or 0),
-
                     'altura_viga': float(b.get('altura_viga') or altura_baja),
                     'altura_aire': float(b.get('altura_aire') or altura_baja),
-
-
                     'niveles': float(b.get('niveles') or 0.0),
                     'costoRack': float(b.get('costoRack') or 0.0),
                     'color': color_bodega_id,
@@ -194,12 +239,15 @@ class rastreo_bodega_cliente(models.Model):
                         'color': color_adicional_id,
                     })
 
-            if not guardar_cotizacion:
-                return {'success': True, 'id': pedido.id}
-
             sale = pedido.sale_order_id
             if not sale.exists():
                 return {'success': False, 'error': "No existe la Cotización"}
+
+            # Si solo se guarda el borrador del croquis, mantener actualizada la tarifa del sale.order
+            if not guardar_cotizacion:
+                if sale.state in ('draft', 'sent'):
+                    sale.write({'pricelist_id': pricelist.id})
+                return {'success': True, 'id': pedido.id, 'en_dolares': es_dolares}
 
             racks_agrupados = {}
             for info in racks_info:
@@ -222,25 +270,18 @@ class rastreo_bodega_cliente(models.Model):
             lineas_vals = []
             for idx_linea, info in enumerate(racks_agrupados.values(), start=1):
                 prod = info['producto_']
-                precio_con_iva = float(info['costo'] or 0.0)
+                precio_ingresado = moneda_activa.round(float(info['costo'] or 0.0))
 
-                iva_producto = prod.taxes_id.filtered(
-                    lambda t: t.company_id == sale.company_id and t.amount == 16.0 and not t.price_include
-                )[:1]
-                impuesto_aplicar = iva_producto or impuesto_iva_general
-
-                if con_iva and impuesto_aplicar:
-                    factor_iva = 1.0 + (impuesto_aplicar.amount / 100.0)
-                    precio_sin_iva = precio_con_iva / factor_iva
-                    taxes_command = [(6, 0, [impuesto_aplicar.id])]
+                if aplicar_iva and impuesto_iva_incluido:
+                    # El precio unitario se queda en 190.00 y Odoo desglosa el IVA exacto
+                    taxes_command = [(6, 0, [impuesto_iva_incluido.id])]
                 else:
-                    precio_sin_iva = precio_con_iva / 1.16
                     taxes_command = [(5, 0, 0)]
 
                 linea_dict = {
                     'product_id': prod.id,
                     'product_uom_qty': info['cantidad'] or 1,
-                    'price_unit': precio_sin_iva,
+                    'price_unit': precio_ingresado,
                     'name': prod.name,
                     'rastreo_rack_id': info['rack_id'] or False,
                     'rastreo_color_id': info['color'] or False,
@@ -256,6 +297,12 @@ class rastreo_bodega_cliente(models.Model):
                 'order_line': [(5, 0, 0)] + lineas_vals,
             })
 
+            pedido.write({
+                'total_cliente': sale.amount_total,
+                'en_dolares': es_dolares,
+                'currency_id': moneda_activa.id,
+            })
+
             detalle = self.env['rastreo.cotizacion_detalle']
             detalle.search([('pedido_id', '=', pedido_id)]).unlink()
 
@@ -266,7 +313,7 @@ class rastreo_bodega_cliente(models.Model):
 
                 detalle.create({
                     'numero': numero,
-                    'costo_rack': linea.price_unit,
+                    'costo_rack': moneda_activa.round(linea.price_unit),
                     'product_id': linea.product_id.id,
                     'rack_id': linea.rastreo_rack_id.id or False,
                     'color': linea.rastreo_color_id.id or False,
@@ -284,6 +331,7 @@ class rastreo_bodega_cliente(models.Model):
             'sale_order_id': pedido.sale_order_id.id,
             'sale_order_name': pedido.sale_order_id.name,
             'currency': moneda_activa.name,
+            'en_dolares': es_dolares,
             'pricelist_id': pricelist.id,
         }
 
@@ -297,10 +345,18 @@ class rastreo_bodega_cliente(models.Model):
 
         bodega = self.search([('pedido_id', '=', pedido_id)], limit=1)
 
+        # Aunque aún no existan bodegas guardadas, devolver el en_dolares real del pedido
         if not bodega.exists():
             return {
-                'success': False
+                'success': False,
+                'data': {
+                    'en_dolares': bool(pedido.en_dolares),
+                }
             }
+
+        # Mantener sincronizado en_dolares con rastreo.pedido
+        if bodega.en_dolares != pedido.en_dolares:
+            bodega.write({'en_dolares': bool(pedido.en_dolares)})
 
         bodegas = self.env['rastreo.bodega'].search(
             [('bodega_cliente_id', '=', bodega.id)],
@@ -349,13 +405,10 @@ class rastreo_bodega_cliente(models.Model):
                 'separacion_abajo': int(b.separacion_abajo or 30),
                 'separacion_izquierda': int(b.separacion_izquierda or 30),
                 'separacion_derecha': int(b.separacion_derecha or 30),
-
-
                 'altura_viga': float(b.altura_viga or 0.0),
                 'altura_aire': float(b.altura_aire or 0.0),
                 'minimo_horizontal': int(b.minimo_horizontal or 0),
                 'minimo_vertical': int(b.minimo_vertical or 0),
-
                 'racks_ocupados': int(b.racks_ocupados or 0),
                 'entrada': bool(b.entrada),
                 'detalle_racks': detalle_racks or [],
@@ -366,7 +419,7 @@ class rastreo_bodega_cliente(models.Model):
         return {
             'success': True,
             'data': {
-                'en_dolares':bodega.en_dolares,
+                'en_dolares': bool(pedido.en_dolares),
                 'id': bodega.id,
                 'ubicacion': bodega.ubicacion or '',
                 'bodegas': bodegas_lista,

@@ -31,7 +31,7 @@
                         Cotizacion: <span class="odoo-highlight"><t t-esc="state.guia"/></span>
                     </h3>
                 </div>
-                        <label class="odoo-check-inline" for="oncambiarModena">
+                    <label class="odoo-check-inline" for="oncambiarModena">
                                     <span>Cotización en Dolares </span>
                                     <input type="checkbox"
                                         id="oncambiarModena"

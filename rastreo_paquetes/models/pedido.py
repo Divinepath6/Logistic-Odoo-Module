@@ -196,33 +196,53 @@ class rastreo_paquetes(models.Model):
     # MÉTODOS CRUD
     # =============================================================================================================
     @api.model
-    def crear_pedido(self, cliente_id):
+    def crear_pedido(self, cliente_id, en_dolares=True):
         if not cliente_id:
             raise UserError("El cliente es obligatorio")
         cliente = self.env['res.partner'].browse(cliente_id)
         if not cliente.exists():
             raise UserError("El cliente indicado no existe")
 
+        es_dolares = bool(en_dolares)
+        codigo_moneda = 'USD' if es_dolares else 'MXN'
+
+        moneda = self.env['res.currency'].with_context(active_test=False).search(
+            [('name', '=', codigo_moneda)], limit=1
+        )
+        if not moneda:
+            raise UserError(f"No se encontró la moneda {codigo_moneda} en el sistema.")
+        if not moneda.active:
+            moneda.sudo().write({'active': True})
+
+        pricelist = self.env['product.pricelist'].search(
+            [('currency_id', '=', moneda.id)], limit=1
+        )
+        if not pricelist:
+            pricelist = self.env['product.pricelist'].sudo().create({
+                'name': f"Tarifa {codigo_moneda}",
+                'currency_id': moneda.id,
+                'company_id': self.env.company.id,
+            })
+
         pedido = self.create({
             'cliente_id': cliente_id,
             'estado': 'fase_inicial',
-            'en_dolares': True,
+            'en_dolares': es_dolares,
+            'currency_id': moneda.id,
         })
-
-        usd_currency = self.env['res.currency'].search([('name', '=', 'USD')], limit=1)
-        if not usd_currency:
-            raise UserError("No se encontró la moneda USD en el sistema.")
 
         cotizacion = self.env['sale.order'].create({
             'partner_id': cliente_id,
             'origin': f'Rastreo pedido #{pedido.id}',
-            'currency_id': usd_currency.id,
+            'pricelist_id': pricelist.id,
+            'currency_id': moneda.id,
         })
 
         pedido.write({
             'sale_order_id': cotizacion.id,
             'numero_guia': cotizacion.name,
-            'en_dolares': True,
+            'en_dolares': es_dolares,
+            'currency_id': moneda.id,
         })
 
         self.env['rastreo.pedido_actualizacion'].create({
@@ -305,20 +325,30 @@ class rastreo_paquetes(models.Model):
             return {'success': False, 'error': 'Pedido no encontrado'}
 
         siguiente_estado = 'produccion'
+        bodega_cli = self.env['rastreo.bodega_cliente'].search([('pedido_id', '=', pedido.id)], limit=1)
+        es_dolares = bool(bodega_cli.en_dolares) if bodega_cli else bool(pedido.en_dolares)
+
+        vals_pedido = {
+            'fecha_compromiso_cliente_1': fields.Date.today(),
+            'fecha_creacion': fields.Date.today(),
+            'estado': siguiente_estado,
+            'en_dolares': es_dolares,
+        }
+
         if pedido.sale_order_id.exists():
             if pedido.sale_order_id.state in ('draft', 'sent'):
                 pedido.sale_order_id.action_confirm()
-        pedido.write({
-            'fecha_compromiso_cliente_1': fields.Date.today(),
-            'fecha_creacion': fields.Date.today(),
-        })
-        pedido.write({'estado': siguiente_estado})
+            vals_pedido['total_cliente'] = pedido.sale_order_id.amount_total
+            vals_pedido['currency_id'] = pedido.sale_order_id.currency_id.id
+
+        pedido.write(vals_pedido)
         self.crear_aviso(pedido.id)
 
         return {
             'success': True,
             'id': pedido.id,
-            'nuevo_estado': siguiente_estado
+            'nuevo_estado': siguiente_estado,
+            'en_dolares': bool(pedido.en_dolares),
         }
 
     @api.model

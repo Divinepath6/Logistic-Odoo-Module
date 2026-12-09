@@ -367,7 +367,9 @@ export class PantallaCroquis extends Component {
             );
             if (resultado.success) {
                 this.state.ubicacion = resultado.data.ubicacion;
-                this.state.enDolares = resultado.data.en_dolares;
+                if (resultado.data && typeof resultado.data.en_dolares === "boolean") {
+                    this.state.enDolares = resultado.data.en_dolares;
+                }
                 if (resultado.data.fecha_vencimiento) {
                     this.state.fechaVencimiento = resultado.data.fecha_vencimiento;
                 }

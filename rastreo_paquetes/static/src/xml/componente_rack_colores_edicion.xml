@@ -19,7 +19,7 @@
 
                         <div class="odoo-field">
                             <label class="odoo-label">Clave:</label>
-                            <input type="text" class="odoo-input" placeholder="Ej: COL-01" t-model="state.clave" />
+                            <input type="text" class="odoo-input" placeholder="Ej: RAL 1000" t-model="state.clave" />
                         </div>
 
                         <div class="odoo-field">

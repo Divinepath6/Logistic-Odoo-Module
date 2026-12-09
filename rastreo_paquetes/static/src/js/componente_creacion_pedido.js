@@ -22,6 +22,7 @@ export class componente_creacion_pedido extends Component {
             clienteSeleccionadoNombre: "",
             clientes: [],
             cargando: false,
+            enDolares: true
         })
         onWillStart(async () => {
             if (this.props.action && this.props.action.params) {
@@ -72,7 +73,7 @@ export class componente_creacion_pedido extends Component {
             return;
         }
         if (this.props.confirm) {
-            this.props.confirm(this.state.clienteSeleccionadoId);
+            this.props.confirm(this.state.clienteSeleccionadoId, this.state.enDolares);
         }
         this.props.close();
     }

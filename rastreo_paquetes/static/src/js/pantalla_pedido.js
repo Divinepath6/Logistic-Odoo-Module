@@ -174,7 +174,7 @@ export class PantallaPedido extends Component {
                 const num = Number(n) || 0;
                 return "$ " + num.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
+                    maximumFractionDigits: 4,
                 });
             };
             const toNum = (n) => Number(n) || 0;
@@ -601,7 +601,10 @@ export class PantallaPedido extends Component {
     async onEditarDetalleProveedor(d) {
         const esCargar = d === "cargar";
         let objetoModal;
-
+        if (!this.state.proveedorId){
+            this.notification.add("Primero agrege un proveedor", { type: "warning" });
+            return;
+        }
         if (!d || esCargar) {
             objetoModal = {
                 crearEditar: esCargar ? "Cargar" : "Crear",
@@ -902,7 +905,7 @@ export class PantallaPedido extends Component {
                 [pedido_id, detalle_pedido, datos]
             );
             if (resultado.success) {
-                this.notification.add("Información guardada Exitosamente", { type: "success" });
+                this.notification.add("Pedido guardado", { type: "success" });
             }
             await this.cargarPedido();
         } catch (e) {
@@ -993,6 +996,9 @@ export class PantallaPedido extends Component {
     async onVerificarFechaTermino(index, ev) {
         const nuevoValor = ev.target.value;
         const termino = this.state.terminos[index];
+        if (!termino) {
+            return;
+        }
         const valorAnterior = termino.fecha_compromiso || "";
 
         if (nuevoValor === valorAnterior) {
@@ -1004,6 +1010,9 @@ export class PantallaPedido extends Component {
             body: _t("¿Estás seguro de cambiar la fecha de este término? La fecha anterior es: ") + (valorAnterior || "Ninguna"),
             confirm: async () => {
                 termino.fecha_compromiso = nuevoValor;
+                if (termino.campoFecha) {
+                    this.state[termino.campoFecha] = nuevoValor;
+                }
                 await this.onGuardarDetalleGeneral();
             },
             cancel: () => {
@@ -1105,7 +1114,7 @@ export class PantallaPedido extends Component {
         const num = Number(value) || 0;
         return "$ " + num.toLocaleString("en-US", {
             minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
+            maximumFractionDigits: 4,
         });
     }
     

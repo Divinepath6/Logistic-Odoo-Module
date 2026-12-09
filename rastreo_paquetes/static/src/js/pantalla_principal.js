@@ -179,23 +179,28 @@ export class PantallaPrincipal extends Component {
         this.state.modoTablero = !this.state.modoTablero;
     }
     async onClickCrearPedido(ev) {
-        this.dialogService.add(componente_creacion_pedido,  {
-                title: "Confirmación",
-                confirm: async (clienteId) => {
-                    const resultado = await this.crearPedido(clienteId)
-                    if(!resultado){
-                    }
-                    if(resultado != 0){
-                        this.notification.add(
-                        `Exitoso `,
-                        { type: "success" }
-                    );
-                    }
-                },
-                cancel: () => {
-                    console.log("Cancelado");
+        this.dialogService.add(componente_creacion_pedido, {
+            title: "Confirmación",
+            confirm: async (clienteId, enDolares) => {
+                const resultado = await this.crearPedido(clienteId, enDolares);
+                if (resultado) {
+                    this.notification.add("Exitoso", { type: "success" });
                 }
+            },
+            cancel: () => {
+                console.log("Cancelado");
+            }
         });
+    }
+
+    async crearPedido(id, enDolares = true) {
+        const resultado = await this.orm.call(
+            "rastreo.pedido",
+            "crear_pedido",
+            [id, enDolares]
+        );
+        await this.cargarPedidos();
+        return resultado;
     }
        
     async onClickCargarPedidos(){
@@ -248,15 +253,7 @@ export class PantallaPrincipal extends Component {
         }, 500);
     }
 
-    async crearPedido(id) {
-        const resultado = await this.orm.call(
-            "rastreo.pedido", 
-            "crear_pedido",
-            [id]
-        );
-        await this.cargarPedidos();
-        return resultado.id;
-    }
+
 
     async onCargarCotizacion(){
         this.dialogService.add(componente_cargar_cotizacion, {

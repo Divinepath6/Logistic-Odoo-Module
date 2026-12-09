@@ -13,6 +13,15 @@
                 </button>
             </div>
 
+                <label class="odoo-check-inline" for="oncambiarModena">
+                                    <span>Cotización en Dolares </span>
+                                    <input type="checkbox"
+                                        id="oncambiarModena"
+                                        class="odoo-checkbox"
+                                        t-att-checked="state.enDolares"
+                                        t-on-change="(ev) => this.oncambiarModena(ev)" />
+                 </label>
+
             <div class="odoo-list">
                 <t t-if="state.cargando">
                     <p class="odoo-list-empty">Cargando...</p>
