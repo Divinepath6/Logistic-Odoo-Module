@@ -1,7 +1,7 @@
 /** @odoo-module **/
 import { registry } from "@web/core/registry";
 import { Component, onMounted, onPatched, onWillStart, useRef, useState, onWillUnmount } from "@odoo/owl";
-import { useService } from "@web/core/utils/hooks"; 
+import { useService } from "@web/core/utils/hooks";
 import { componente_creacion_pedido } from "./componente_creacion_pedido";
 import { componente_edicion_racks } from "./componente_edicion_racks";
 import { componente_cargar_cotizacion } from "./componente_cargar_cotizacion";
@@ -10,34 +10,44 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 
-
-export class PantallaPrincipal extends Component { 
-    static components = { 
-        componente_creacion_pedido, 
-        componente_edicion_racks, 
+export class PantallaPrincipal extends Component {
+    static components = {
+        componente_creacion_pedido,
+        componente_edicion_racks,
         componente_cargar_cotizacion,
         componente_rack_colores_edicion,
         Dropdown,
-        DropdownItem,};
-    
+        DropdownItem,
+    };
+
     setup() {
         this.rootRef = useRef("root");
         this.filterWrapperRef = useRef("filterWrapper");
+
+        // Referencias para sincronizar scroll horizontal superior en tabla y tarjetas
+        this.tableTopScrollRef = useRef("tableTopScroll");
+        this.tableContainerRef = useRef("tableContainer");
+        this.kanbanTopScrollRef = useRef("kanbanTopScroll");
+        this.kanbanTopScrollInnerRef = useRef("kanbanTopScrollInner");
+        this.kanbanColumnsRef = useRef("kanbanColumns");
+
         this.notification = useService("notification");
         this.action = useService("action");
         this.orm = useService("orm");
         this.dialogService = useService("dialog");
- 
+
         this._isResizing = false;
         this._colIndex = -1;
         this._startX = 0;
         this._startWidth = 0;
+        this._resizeRaf = null;
+        this._syncingScroll = false;
 
         this.state = useState({
-            pedidosTodos: [],          
-            mostrarFiltros: false,     
-            estadosSeleccionados: [],  
-            opcionesEstado: [         
+            pedidosTodos: [],
+            mostrarFiltros: false,
+            estadosSeleccionados: [],
+            opcionesEstado: [
                 { key: "fase_inicial", label: "Fase Inicial" },
                 { key: "produccion", label: "En Producción" },
                 { key: "en_origen", label: "En Origen" },
@@ -54,7 +64,7 @@ export class PantallaPrincipal extends Component {
             kpiClientes: { mxn: 0, usd: 0 },
             kpiProveedor: { mxn: 0, usd: 0 },
             columns: [],
-            headers : [
+            headers: [
                 { label: "Estado" },
                 { label: "Cotización" },
                 { label: "Referencia" },
@@ -65,44 +75,22 @@ export class PantallaPrincipal extends Component {
                 { label: "Saldo proveedor" },
                 { label: "Total proveedor" },
                 { label: "Racks" },
-                { label: "Última act." }
+                { label: "Última act." },
             ],
-            colWidths : [90, 100, 190, 100, 350, 90, 90, 90, 90, 75, 200, 20],
+            // 11 anchos exactos correspondientes a las 11 columnas de headers
+            colWidths: [90, 100, 190, 100, 350, 90, 90, 90, 90, 75, 200],
         });
 
         this.onMouseMove = this.onMouseMove.bind(this);
         this.onMouseUp = this.onMouseUp.bind(this);
-        
         this.onMouseDown = this.onMouseDown.bind(this);
-        this.onTopScroll = (event) => {
-            const wrapper = event.target.closest?.(".odoo-top-scroll-wrapper");
-            if (!wrapper) {
-                return;
-            }
 
-            const tableContainer = wrapper.querySelector(".odoo-table-container");
-            if (!tableContainer) {
-                return;
-            }
-
-            if (event.target === wrapper) {
-                tableContainer.scrollLeft = wrapper.scrollLeft;
-            } else if (event.target === tableContainer) {
-                wrapper.scrollLeft = tableContainer.scrollLeft;
+        this.updateTopScrollbars = () => {
+            if (!this.state.modoTablero && this.kanbanColumnsRef.el && this.kanbanTopScrollInnerRef.el) {
+                this.kanbanTopScrollInnerRef.el.style.width = `${this.kanbanColumnsRef.el.scrollWidth}px`;
             }
         };
-        this.updateTopScrollbar = () => {
-            const root = this.rootRef.el;
-            if (!root) {
-                return;
-            }
-            const wrapper = root.querySelector(".odoo-top-scroll-wrapper");
-            const tableContainer = wrapper?.querySelector(".odoo-table-container");
-            const scrollContent = wrapper?.querySelector(".odoo-top-scroll-content");
-            if (tableContainer && scrollContent) {
-                scrollContent.style.width = `${tableContainer.scrollWidth}px`;
-            }
-        };
+
         this.onClickOutsideFilter = (ev) => {
             if (
                 this.state.mostrarFiltros &&
@@ -113,21 +101,22 @@ export class PantallaPrincipal extends Component {
             }
         };
 
-        document.addEventListener('mousedown', this.onMouseDown);
+        document.addEventListener("mousedown", this.onMouseDown);
         document.addEventListener("click", this.onClickOutsideFilter);
+        window.addEventListener("resize", this.updateTopScrollbars);
 
-        onMounted(() => {
-            this.rootRef.el.addEventListener("scroll", this.onTopScroll, true);
-            this.updateTopScrollbar();
-        });
-        onPatched(() => this.updateTopScrollbar());
+        onMounted(() => this.updateTopScrollbars());
+        onPatched(() => this.updateTopScrollbars());
 
         onWillUnmount(() => {
-            document.removeEventListener('mousedown', this.onMouseDown);
-            document.removeEventListener('mousemove', this.onMouseMove);
-            document.removeEventListener('mouseup', this.onMouseUp);
+            document.removeEventListener("mousedown", this.onMouseDown);
+            document.removeEventListener("mousemove", this.onMouseMove);
+            document.removeEventListener("mouseup", this.onMouseUp);
             document.removeEventListener("click", this.onClickOutsideFilter);
-            this.rootRef.el?.removeEventListener("scroll", this.onTopScroll, true);
+            window.removeEventListener("resize", this.updateTopScrollbars);
+            if (this._resizeRaf) {
+                cancelAnimationFrame(this._resizeRaf);
+            }
         });
 
         onWillStart(async () => {
@@ -136,48 +125,90 @@ export class PantallaPrincipal extends Component {
         this.searchTimeout = null;
     }
 
- 
+    // ============================================================
+    // SINCRONIZACIÓN DE SCROLL HORIZONTAL SUPERIOR (TABLA Y KANBAN)
+    // ============================================================
+
+    _syncHorizontal(sourceEl, targetEl) {
+        if (this._syncingScroll || !sourceEl || !targetEl) {
+            return;
+        }
+        this._syncingScroll = true;
+        targetEl.scrollLeft = sourceEl.scrollLeft;
+        requestAnimationFrame(() => {
+            this._syncingScroll = false;
+        });
+    }
+
+    onTableTopScroll() {
+        this._syncHorizontal(this.tableTopScrollRef.el, this.tableContainerRef.el);
+    }
+
+    onTableBodyScroll() {
+        this._syncHorizontal(this.tableContainerRef.el, this.tableTopScrollRef.el);
+    }
+
+    onKanbanTopScroll() {
+        this._syncHorizontal(this.kanbanTopScrollRef.el, this.kanbanColumnsRef.el);
+    }
+
+    onKanbanBodyScroll() {
+        this._syncHorizontal(this.kanbanColumnsRef.el, this.kanbanTopScrollRef.el);
+    }
+
+    // ============================================================
+    // REDIMENSIONAMIENTO DE COLUMNAS
+    // ============================================================
 
     onMouseDown(e) {
-        if (e.target && e.target.classList.contains('resizer')) {
+        if (e.target && e.target.classList.contains("resizer")) {
             this._isResizing = true;
             this._startX = e.clientX;
-            
+
             const th = e.target.parentElement;
-            this._colIndex = parseInt(th.getAttribute('data-col')); 
-            this._startWidth = this.state.colWidths[this._colIndex]; 
-            
-            e.target.classList.add('is-resizing');
-            
-            document.addEventListener('mousemove', this.onMouseMove);
-            document.addEventListener('mouseup', this.onMouseUp);
+            this._colIndex = parseInt(th.getAttribute("data-col"), 10);
+            this._startWidth = this.state.colWidths[this._colIndex];
+
+            e.target.classList.add("is-resizing");
+
+            document.addEventListener("mousemove", this.onMouseMove);
+            document.addEventListener("mouseup", this.onMouseUp);
         }
     }
 
     onMouseMove(e) {
         if (!this._isResizing || this._colIndex === -1) return;
-        
+
         const deltaX = e.clientX - this._startX;
-        const newWidth = Math.max(80, this._startWidth + deltaX);
-        
-        const newWidths = [...this.state.colWidths];
-        newWidths[this._colIndex] = newWidth;
-        this.state.colWidths = newWidths;
+        const newWidth = Math.max(70, this._startWidth + deltaX);
+
+        if (this._resizeRaf) {
+            cancelAnimationFrame(this._resizeRaf);
+        }
+        this._resizeRaf = requestAnimationFrame(() => {
+            const newWidths = [...this.state.colWidths];
+            newWidths[this._colIndex] = newWidth;
+            this.state.colWidths = newWidths;
+        });
     }
 
     onMouseUp() {
         this._isResizing = false;
         this._colIndex = -1;
-        document.removeEventListener('mousemove', this.onMouseMove);
-        document.removeEventListener('mouseup', this.onMouseUp);
-        
-        document.querySelectorAll('.resizer').forEach(r => r.classList.remove('is-resizing'));
+        document.removeEventListener("mousemove", this.onMouseMove);
+        document.removeEventListener("mouseup", this.onMouseUp);
+
+        this.rootRef.el?.querySelectorAll(".resizer").forEach((r) => r.classList.remove("is-resizing"));
     }
 
+    // ============================================================
+    // ACCIONES Y CARGA DE DATOS
+    // ============================================================
 
-    onCambiarModo(){
+    onCambiarModo() {
         this.state.modoTablero = !this.state.modoTablero;
     }
+
     async onClickCrearPedido(ev) {
         this.dialogService.add(componente_creacion_pedido, {
             title: "Confirmación",
@@ -187,9 +218,7 @@ export class PantallaPrincipal extends Component {
                     this.notification.add("Exitoso", { type: "success" });
                 }
             },
-            cancel: () => {
-                console.log("Cancelado");
-            }
+            cancel: () => {},
         });
     }
 
@@ -202,40 +231,41 @@ export class PantallaPrincipal extends Component {
         await this.cargarPedidos();
         return resultado;
     }
-       
-    async onClickCargarPedidos(){
+
+    async onClickCargarPedidos() {
         await this.cargarPedidos();
     }
 
     async onClickEditarPedido(p) {
-        if(p.estado === 'fase_inicial'){
+        if (p.estado === "fase_inicial") {
             await this.action.doAction({
                 type: "ir.actions.client",
                 tag: "rastreo_paquetes.pantalla_croquis",
-                params: { pedido_id: p.id , cliente_nombre : p.cliente_nombre, guia: p.numero_guia },  
+                params: { pedido_id: p.id, cliente_nombre: p.cliente_nombre, guia: p.numero_guia },
                 target: "current",
             });
         } else {
             await this.action.doAction({
-            type: "ir.actions.client",
-            tag: "rastreo_paquetes.pantalla_pedido",
-            params: { pedido_id: p.id , cliente_id : p.clienteId },  
-            target: "current",
+                type: "ir.actions.client",
+                tag: "rastreo_paquetes.pantalla_pedido",
+                params: { pedido_id: p.id, cliente_id: p.clienteId },
+                target: "current",
             });
         }
     }
 
-    async onclickEditarRacks(){
+    async onclickEditarRacks() {
         this.dialogService.add(componente_edicion_racks, {
-                confirm: async () => {},
-                cancel: () => {}
+            confirm: async () => {},
+            cancel: () => {},
         });
     }
-    async onEditarColores(){
+
+    async onEditarColores() {
         try {
             this.dialogService.add(componente_rack_colores_edicion, {
                 confirm: async () => {},
-                cancel: () => {}
+                cancel: () => {},
             });
         } catch (error) {
             console.error("Error al abrir el componente de colores:", error);
@@ -243,7 +273,7 @@ export class PantallaPrincipal extends Component {
         }
     }
 
-    onBusqueda(ev){
+    onBusqueda(ev) {
         const valorBuscado = ev.target.value;
         if (this.searchTimeout) {
             clearTimeout(this.searchTimeout);
@@ -253,26 +283,20 @@ export class PantallaPrincipal extends Component {
         }, 500);
     }
 
-
-
-    async onCargarCotizacion(){
+    async onCargarCotizacion() {
         this.dialogService.add(componente_cargar_cotizacion, {
-            title: ("¿Estás seguro?"),
-            body: ("Introduzca la cotizacion"),
-            confirm: async (numero,estado) => {
+            title: "¿Estás seguro?",
+            body: "Introduzca la cotización",
+            confirm: async (numero, estado) => {
                 const resultado = await this.orm.call(
-                    "rastreo.pedido", 
+                    "rastreo.pedido",
                     "crear_pedido_cotizacion",
-                    [
-                        numero,
-                        estado
-                    ]
+                    [numero, estado]
                 );
-                if(resultado.success){
-                    this.notification.add(`Exitoso `,{ type: "success" });
-                }
-                else{
-                    this.notification.add("Error al guardar detalle",{ type: "danger" });
+                if (resultado.success) {
+                    this.notification.add("Exitoso", { type: "success" });
+                } else {
+                    this.notification.add("Error al guardar detalle", { type: "danger" });
                 }
                 await this.cargarPedidos();
             },
@@ -280,28 +304,27 @@ export class PantallaPrincipal extends Component {
         });
     }
 
-    async onClickEliminarPedido(p){
-         this.dialogService.add(ConfirmationDialog, {
-            title: ("¿Estás seguro?"),
-            body: ("Esta acción no se puede deshacer ¿Está seguro?"),
+    async onClickEliminarPedido(p) {
+        this.dialogService.add(ConfirmationDialog, {
+            title: "¿Estás seguro?",
+            body: "Esta acción no se puede deshacer ¿Está seguro?",
             confirm: async () => {
                 const resultado = await this.orm.call(
-                    "rastreo.pedido", 
+                    "rastreo.pedido",
                     "eliminar_pedido",
                     [p.id]
                 );
-                if(resultado.success){
-                    this.notification.add(`Exitoso `,{ type: "success" });
-                }
-                else{
-                    this.notification.add("Error al guardar detalle",{ type: "danger" });
+                if (resultado.success) {
+                    this.notification.add("Exitoso", { type: "success" });
+                } else {
+                    this.notification.add("Error al guardar detalle", { type: "danger" });
                 }
                 await this.cargarPedidos();
             },
             cancel: () => {},
         });
     }
-    
+
     async cargarPedidos(filtro = null) {
         this.state.cargando = true;
         try {
@@ -319,7 +342,7 @@ export class PantallaPrincipal extends Component {
 
             const fmt = (n) => {
                 const num = Number(n) || 0;
-                return num.toLocaleString('es-MX', {
+                return num.toLocaleString("es-MX", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                 });
@@ -328,32 +351,30 @@ export class PantallaPrincipal extends Component {
             const toNum = (n) => Number(n) || 0;
 
             this.state.pedidosTodos = resultado.lista.map((p) => {
-                const cot   = p.cotizacion   || {};
-                const ac    = p.anticipos_cliente    || {};
-                const ap    = p.anticipos_proveedor  || {};
-                const det   = p.detalle_cotizacion   || {};
-                const ult   = p.ultima_actualizacion || {};
-                const aviso = p.avisos        || [];
+                const cot = p.cotizacion || {};
+                const ac = p.anticipos_cliente || {};
+                const ap = p.anticipos_proveedor || {};
+                const det = p.detalle_cotizacion || {};
+                const ult = p.ultima_actualizacion || {};
+                const aviso = p.avisos || [];
 
                 return {
                     id: p.id,
-                    cliente_nombre: p.cliente_nombre || '',
+                    cliente_nombre: p.cliente_nombre || "",
                     estado: p.estado,
-                    estado_nombre: p.estado_nombre || p.estado || '',
-                    invoice: p.invoice || '',
-                    numero_guia: p.numero_guia || '',
+                    estado_nombre: p.estado_nombre || p.estado || "",
+                    invoice: p.invoice || "",
+                    numero_guia: p.numero_guia || "",
                     bool_contrato_proveedor: !!p.bool_contrato_proveedor,
 
                     aviso: aviso,
-                    aviso_texto: aviso.length > 0 ? aviso.map(a => a.texto).join(' | ') : '',
-                    ultima_fecha: ult.fecha || '',
-                    ultima_texto: ult.texto || '',
-
-
+                    aviso_texto: aviso.length > 0 ? aviso.map((a) => a.texto).join(" | ") : "",
+                    ultima_fecha: ult.fecha || "",
+                    ultima_texto: ult.texto || "",
 
                     cotizacion_id: cot.id || false,
-                    cotizacion_nombre: cot.nombre || '',
-                    cotizacion_moneda: cot.moneda || '',
+                    cotizacion_nombre: cot.nombre || "",
+                    cotizacion_moneda: cot.moneda || "",
                     cotizacion_total_raw: toNum(cot.total),
                     cotizacion_total: `${fmt(cot.total)}`.trim(),
 
@@ -362,19 +383,17 @@ export class PantallaPrincipal extends Component {
                     cliente_saldo_raw: toNum(ac.saldo_cliente_usd),
                     cliente_acordado_raw: toNum(ac.total_acordado_usd),
 
-                    cliente_count:        String(toNum(ac.count)),
-                    cliente_total:        fmt(ac.total_usd),
-                    cliente_saldo:        fmt(ac.saldo_cliente_usd),
-                    cliente_acordado:     fmt(ac.total_acordado_usd),
-                    cliente_saldo_usd:    fmt(ac.saldo_cliente_usd),
-                    cliente_saldo_mxn:    fmt(ac.saldo_cliente_mxn),
+                    cliente_count: String(toNum(ac.count)),
+                    cliente_total: fmt(ac.total_usd),
+                    cliente_saldo: fmt(ac.saldo_cliente_usd),
+                    cliente_acordado: fmt(ac.total_acordado_usd),
+                    cliente_saldo_usd: fmt(ac.saldo_cliente_usd),
+                    cliente_saldo_mxn: fmt(ac.saldo_cliente_mxn),
                     cliente_acordado_usd: fmt(ac.total_acordado_usd),
                     cliente_acordado_mxn: fmt(ac.total_acordado_mxn),
 
-                    // Bandera útil para colorear en la tabla
                     cliente_pagado: toNum(ac.saldo_cliente_usd) <= 0,
 
-                    // ---- Anticipos proveedor ----
                     proveedor_total_raw: toNum(ap.total),
                     proveedor_saldo_raw: toNum(ap.saldo_proveedor),
                     proveedor_acordado_raw: toNum(ap.total_acordado),
@@ -387,13 +406,12 @@ export class PantallaPrincipal extends Component {
                     proveedor_acordado_usd: fmt(ap.total_acordado_usd),
                     proveedor_acordado_mxn: fmt(ap.total_acordado_mxn),
 
-                    proveedor_count:    String(toNum(ap.count)),
-                    proveedor_total:    fmt(ap.total_usd),
-                    proveedor_saldo:    fmt(ap.saldo_proveedor_usd),
+                    proveedor_count: String(toNum(ap.count)),
+                    proveedor_total: fmt(ap.total_usd),
+                    proveedor_saldo: fmt(ap.saldo_proveedor_usd),
                     proveedor_acordado: fmt(ap.total_acordado_usd),
                     proveedor_pagado: toNum(ap.saldo_proveedor_mxn) <= 0,
 
-                    // ---- Detalle cotización ----
                     detalle_count_raw: toNum(det.count),
                     detalle_racks_raw: toNum(det.total_racks),
                     detalle_costo_raw: toNum(det.total_costo),
@@ -408,11 +426,11 @@ export class PantallaPrincipal extends Component {
 
             this.state.kpiClientes = {
                 mxn: fmt(resultado.kpi.cliente.mxn),
-                usd: fmt(resultado.kpi.cliente.usd)
+                usd: fmt(resultado.kpi.cliente.usd),
             };
             this.state.kpiProveedor = {
                 mxn: fmt(resultado.kpi.proveedor.mxn),
-                usd: fmt(resultado.kpi.proveedor.usd)
+                usd: fmt(resultado.kpi.proveedor.usd),
             };
             this.aplicarFiltroEstados();
         } catch (e) {
@@ -431,18 +449,18 @@ export class PantallaPrincipal extends Component {
             { keys: ["en_origen", "puerto_origen"], name: "Puerto Origen" },
             { keys: ["agua"], name: "En Mar" },
             { keys: ["puerto_destino"], name: "Puerto Destino" },
-            { keys: ["entregado" , 'camino_cliente'], name: "Ultima Fase" },
+            { keys: ["entregado", "camino_cliente"], name: "Ultima Fase" },
         ];
-        this.state.columns = columnas.map(col => ({
+        this.state.columns = columnas.map((col) => ({
             name: col.name,
-            packages: this.state.pedidos.filter(p => col.keys.includes(p.estado)),
+            packages: this.state.pedidos.filter((p) => col.keys.includes(p.estado)),
         }));
     }
-
 
     togglePanelFiltros() {
         this.state.mostrarFiltros = !this.state.mostrarFiltros;
     }
+
     onToggleEstado(estadoKey) {
         const idx = this.state.estadosSeleccionados.indexOf(estadoKey);
         if (idx === -1) {

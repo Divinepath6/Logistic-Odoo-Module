@@ -1,24 +1,23 @@
 /** @odoo-module **/
 import { Component, useState, onWillStart } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
-import { useService } from "@web/core/utils/hooks"; 
+import { useService } from "@web/core/utils/hooks";
 import { PdfUploader } from "./Pdf_uploader";
 
 export class componente_cotizacion_aduana extends Component {
     static template = "rastreo_paquetes.componente_cotizacion_aduana_embed";
-    static components = { Dialog, PdfUploader }; 
+    static components = { Dialog, PdfUploader };
 
     setup() {
         this.notification = useService("notification");
         this.orm = useService("orm");
-        
+
         this.state = useState({
             pedidoId: 0,
-            PDF: "",   
-            PDFNombre: "", 
-            documentoNombre: "pdf_cotizacion_aduana", 
-            costoUsd: 0.0,
-            costoDolar: 0.0,
+            PDF: "",
+            PDFNombre: "",
+            documentoNombre: "pdf_cotizacion_aduana",
+            costoMxn: 0.0,
             tienePdfPrevio: false,
             editado: false,
         });
@@ -28,28 +27,23 @@ export class componente_cotizacion_aduana extends Component {
             if (d) {
                 this.state.pedidoId = d.pedidoId || 0;
                 this.state.documentoNombre = d.documentoNombre || "pdf_cotizacion_aduana";
-                this.state.costoUsd = d.cotizacionAduana || 0.0;
-                this.state.costoDolar = d.cotizacionAduanaCostoDolar || 0.0;
+                this.state.costoMxn = d.cotizacionAduana || 0.0;
                 this.state.tienePdfPrevio = !!d.tienePdf;
 
                 if (this.state.tienePdfPrevio) {
                     await this.obtenerPDF();
                 }
             } else {
-                this.notification.add("No se recibieron datos del pedido", { type: "danger" });  
-                this.props.close();  
+                this.notification.add("No se recibieron datos del pedido", { type: "danger" });
+                this.props.close();
             }
         });
     }
 
-    get totalMxn() {
-        return (Number(this.state.costoUsd) || 0) * (Number(this.state.costoDolar) || 0);
-    }
-
-    formatCurrency(value, currency = "USD") {
-        return new Intl.NumberFormat("es-MX", { 
-            style: "currency", 
-            currency: currency 
+    formatCurrency(value, currency = "MXN") {
+        return new Intl.NumberFormat("es-MX", {
+            style: "currency",
+            currency: currency,
         }).format(value || 0);
     }
 
@@ -101,7 +95,7 @@ export class componente_cotizacion_aduana extends Component {
                 this.state.PDFNombre = resultado.filename || "";
             }
         } catch (e) {
-            this.notification.add("Hubo un error al obtener el PDF: " + (e.message || e), { type: "danger" });  
+            this.notification.add("Hubo un error al obtener el PDF: " + (e.message || e), { type: "danger" });
         }
     }
 
@@ -114,12 +108,8 @@ export class componente_cotizacion_aduana extends Component {
             this.notification.add("Necesita subir el PDF de la cotización aduanal", { type: "danger" });
             return;
         }
-        if (Number(this.state.costoUsd) <= 0) {
-            this.notification.add("Ingrese un costo en dólares válido", { type: "warning" });
-            return;
-        }
-        if (Number(this.state.costoDolar) <= 0) {
-            this.notification.add("Ingrese el costo del dólar (tipo de cambio)", { type: "warning" });
+        if (Number(this.state.costoMxn) <= 0) {
+            this.notification.add("Ingrese un costo en pesos mexicanos válido", { type: "warning" });
             return;
         }
 
@@ -131,24 +121,22 @@ export class componente_cotizacion_aduana extends Component {
                     this.state.pedidoId,
                     this.state.PDF,
                     this.state.PDFNombre,
-                    Number(this.state.costoUsd),
-                    Number(this.state.costoDolar),
+                    Number(this.state.costoMxn),
                 ]
             );
             if (resultado && resultado.success) {
-                this.notification.add("Cotización aduanal guardada exitosamente", { type: "success" }); 
+                this.notification.add("Cotización aduanal guardada exitosamente", { type: "success" });
                 if (this.props.confirm) {
                     await this.props.confirm({
-                        costoUsd: Number(this.state.costoUsd),
-                        costoDolar: Number(this.state.costoDolar),
+                        costoMxn: Number(this.state.costoMxn),
                     });
                 }
-                this.props.close();  
+                this.props.close();
             } else {
-                this.notification.add("Hubo un error: " + (resultado.error || "desconocido"), { type: "danger" });         
+                this.notification.add("Hubo un error: " + (resultado.error || "desconocido"), { type: "danger" });
             }
         } catch (e) {
-            this.notification.add("Hubo un error en el servidor: " + (e.message || e), { type: "danger" });  
+            this.notification.add("Hubo un error en el servidor: " + (e.message || e), { type: "danger" });
         }
     }
 

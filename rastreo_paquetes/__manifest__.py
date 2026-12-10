@@ -10,11 +10,13 @@
     'license': 'LGPL-3',
     'category': 'Extra Tools',
     'version': '0.1',
+    'icon': '/rastreo_paquetes/static/description/rack.png',
     'depends': ['base', 'web', 'crm' , 'stock', 'sale'],
     'data': [
         'security/ir.model.access.csv',
         'views/views.xml',
         'data/ir_cron_data.xml',
+        'data/rastreo.rack_color.csv',
         'reportes/creacion_croquis_reporte.xml',
     ],
     'assets': {
@@ -38,7 +40,6 @@
             'rastreo_paquetes/static/src/xml/componente_creacion_pedido.xml',
             'rastreo_paquetes/static/src/js/funcion_calcular_layout.js',
 
-            
             'rastreo_paquetes/static/src/js/componente_edicion_racks.js',
             'rastreo_paquetes/static/src/xml/componente_edicion_racks.xml',
 

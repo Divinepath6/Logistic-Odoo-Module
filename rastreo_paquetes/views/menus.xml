@@ -10,5 +10,9 @@
                   parent="menu_logistics_dashboard_root"
                   action="action_logistics_dashboard"
                   groups="tu_modulo.group_logistics_dashboard"/>
+        <menuitem id="menu_rastreo_root"
+            name="Rastreo de Paquetes"
+            web_icon="rastreo_paquetes,static/description/rack.png"
+            sequence="10"/>
     </data>
 </odoo>

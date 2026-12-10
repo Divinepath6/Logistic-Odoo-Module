@@ -149,14 +149,13 @@ class rastreo_bodega_cliente(models.Model):
             racks_info = []
             for b in bodegas:
                 rack_id = int(b.get('rack_id')) if b.get('rack_id') else False
-                if not rack_id:
-                    raise UserError("Cada bodega debe tener un rack asociado.")
-
-                rack = self.env['rastreo.rack_detalle'].browse(rack_id)
-                if not rack.exists() or not rack.producto_id:
-                    raise UserError(
-                        f"El rack {rack_id} no existe o no tiene producto de inventario."
-                    )
+                rack = None
+                if rack_id:
+                    rack = self.env['rastreo.rack_detalle'].browse(rack_id)
+                    if not rack.exists() or not rack.producto_id:
+                        raise UserError(
+                            f"El rack {rack_id} no existe o no tiene producto de inventario."
+                        )
 
                 color_bodega_id = int(b.get('color_id')) if b.get('color_id') else False
                 tiene_entrada = bool(b.get('entrada') or b.get('tiene_entrada'))

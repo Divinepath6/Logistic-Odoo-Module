@@ -163,18 +163,20 @@ export class PantallaPedido extends Component {
             }
 
             const p = resultado.data;
-            const fmt = (n) => {
+            const enDolares = Boolean(p.en_dolares);
+
+            const fmt = (n, maxDecimals = 2) => {
                 const num = Number(n) || 0;
-                return num.toLocaleString("es-MX", {
+                return num.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
+                    maximumFractionDigits: maxDecimals,
                 });
             };
-            const fmtMoney = (n) => {
+            const fmtMoney = (n, maxDecimals = 4) => {
                 const num = Number(n) || 0;
                 return "$ " + num.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
-                    maximumFractionDigits: 4,
+                    maximumFractionDigits: maxDecimals,
                 });
             };
             const toNum = (n) => Number(n) || 0;
@@ -192,8 +194,9 @@ export class PantallaPedido extends Component {
 
             this.state.numeroContrato = p.numero_contrato || "";
             this.state.salidaAduana = !!p.salida_aduana;
-            this.state.enDolares = Boolean(p.en_dolares);
+            this.state.enDolares = enDolares;
 
+            const decCliente = enDolares ? 4 : 2;
             const totalCli = toNum(p.total_cliente);
             const totalProvUsd = toNum(p.total_proveedor);
             const tcCliente = toNum(p.total_cliente_costo_dolar);
@@ -201,8 +204,9 @@ export class PantallaPedido extends Component {
             const cotAduanaUsd = toNum(p.cotizacion_aduana);
             const tcAduana = toNum(p.cotizacion_aduana_costo_dolar) || tcCliente;
 
-            this.state.totalProveedor = totalProvUsd.toFixed(2);
-            this.state.totalCliente = totalCli.toFixed(2);
+            // Mantiene hasta 4 decimales en USD para no truncar al guardar
+            this.state.totalProveedor = totalProvUsd.toFixed(4);
+            this.state.totalCliente = totalCli.toFixed(decCliente);
             this.state.proveedorCostoDolar = tcProveedor;
             this.state.clienteCostoDolar = tcCliente;
             this.state.contenedores = toNum(p.contenedores);
@@ -243,12 +247,12 @@ export class PantallaPedido extends Component {
                     colorClave: d.color_clave,
                     numero: i + 1,
                     costo_rack_raw: costo,
-                    costo_rack: fmt(costo),
+                    costo_rack: fmt(costo, decCliente),
                     rack_id: d.rack_id || 0,
                     rack_nombre: d.nombre || "",
                     cantidad_racks: cantidad,
                     subtotal_raw: subtotal,
-                    subtotal: fmt(subtotal),
+                    subtotal: fmt(subtotal, decCliente),
                 };
             });
 
@@ -260,8 +264,11 @@ export class PantallaPedido extends Component {
                 const monto = toNum(d.monto);
                 const precioDolar = toNum(d.precio_dolar);
                 const montoMxn = toNum(d.monto_mxn) || (monto * precioDolar);
+                const esPagoUsd = (d.moneda || "").toUpperCase() === "USD" || enDolares;
+
                 totalAnticiposCliente += toNum(d.monto_usd) || monto;
                 totalAnticiposClienteMxn += montoMxn;
+
                 return {
                     crearEditar: "Editar",
                     paymentId: d.payment_id,
@@ -276,31 +283,32 @@ export class PantallaPedido extends Component {
                     fechaAnticipo: d.fecha || "",
                     estado: d.estado || "",
                     monto_raw: monto,
-                    monto: fmt(monto),
+                    monto: fmt(monto, esPagoUsd ? 4 : 2),
                     cantidadAnticipo: monto,
                     precioDolar: precioDolar,
-                    precioDolar_fmt: fmt(precioDolar),
+                    precioDolar_fmt: fmt(precioDolar, 4),
                     montoMxn_raw: montoMxn,
-                    montoMxn: fmt(montoMxn),
+                    montoMxn: fmt(montoMxn, 2),
                     PDFAnticipo: !!d.pdf_anticipo_cliente,
                 };
             });
 
             this.state.terminos = p.terminos.map((t) => {
                 let cantidadMonto = 0;
-                if (this.state.totalProveedor != 0) {
-                    cantidadMonto = (this.state.totalProveedor / 100) * t.porcentaje;
+                if (totalProvUsd !== 0) {
+                    cantidadMonto = (totalProvUsd / 100) * t.porcentaje;
                 }
                 return {
                     numero: t.numero,
                     nombre: t.texto || "",
                     porcentaje: t.porcentaje,
-                    cantidad: cantidadMonto,
+                    cantidad: Number(cantidadMonto.toFixed(4)),
+                    cantidad_fmt: fmt(cantidadMonto, 4),
                     fecha_compromiso: t.fecha_compromiso || "",
                 };
             });
 
-            this.state.totalAnticiposCliente = totalAnticiposCliente.toFixed(2);
+            this.state.totalAnticiposCliente = totalAnticiposCliente.toFixed(4);
 
             const anticiposProv = p.lista_anticipos_proveedor || [];
             let totalAnticiposProveedor = 0;
@@ -321,46 +329,45 @@ export class PantallaPedido extends Component {
                     referencia: d.referencia || "",
                     journalId: d.journal_id || 0,
                     journalNombre: d.journal_nombre || "",
-                    cantidadAnticipo_fmt: fmt(cantidad),
+                    cantidadAnticipo_fmt: fmt(cantidad, 4),
                     precioDolar: precioDolar,
-                    precioDolar_fmt: fmt(precioDolar),
+                    precioDolar_fmt: fmt(precioDolar, 4),
                     PDFAnticipo: !!d.pdf_anticipo_proveedor,
                 };
             });
-            this.state.totalAnticiposProveedor = totalAnticiposProveedor.toFixed(2);
+            this.state.totalAnticiposProveedor = totalAnticiposProveedor.toFixed(4);
 
-            // Sin conversión de tipo de cambio en la cotización del cliente
-            const anticiposCliAplicables = this.state.enDolares
+            const anticiposCliAplicables = enDolares
                 ? totalAnticiposCliente
                 : totalAnticiposClienteMxn;
             const balanceC = totalCli - anticiposCliAplicables;
             const porC = totalCli > 0 ? (anticiposCliAplicables * 100) / totalCli : 0;
 
             const totalProveedorMxn = totalProvUsd * tcProveedor;
-            const cotAduanaMxn = cotAduanaUsd * tcAduana;
+            const cotAduanaMxn = toNum(p.cotizacion_aduana);
             const balanceP = totalProvUsd - totalAnticiposProveedor;
             const balancePMxn = totalProveedorMxn - totalAnticiposProveedorMxn;
             const porP = totalProvUsd > 0 ? (totalAnticiposProveedor * 100) / totalProvUsd : 0;
 
-            this.state.totalClienteFmt = fmtMoney(totalCli);
-            this.state.totalAnticiposClienteFmt = fmtMoney(totalAnticiposCliente);
-            this.state.totalAnticiposClienteMxnFmt = fmtMoney(totalAnticiposClienteMxn);
+            this.state.totalClienteFmt = fmtMoney(totalCli, decCliente);
+            this.state.totalAnticiposClienteFmt = fmtMoney(totalAnticiposCliente, 4);
+            this.state.totalAnticiposClienteMxnFmt = fmtMoney(totalAnticiposClienteMxn, 2);
 
-            this.state.totalProveedorFmt = fmtMoney(totalProvUsd);
-            this.state.totalProveedorMxnFmt = fmtMoney(totalProveedorMxn);
+            this.state.totalProveedorFmt = fmtMoney(totalProvUsd, 4);
+            this.state.totalProveedorMxnFmt = fmtMoney(totalProveedorMxn, 2);
 
-            this.state.totalAnticiposProveedorFmt = fmtMoney(totalAnticiposProveedor);
-            this.state.totalAnticiposProveedorMxnFmt = fmtMoney(totalAnticiposProveedorMxn);
+            this.state.totalAnticiposProveedorFmt = fmtMoney(totalAnticiposProveedor, 4);
+            this.state.totalAnticiposProveedorMxnFmt = fmtMoney(totalAnticiposProveedorMxn, 2);
 
-            this.state.balanceCliente = fmtMoney(balanceC);
-            this.state.balancePorcentajeCliente = fmt(porC) + " %";
+            this.state.balanceCliente = fmtMoney(balanceC, decCliente);
+            this.state.balancePorcentajeCliente = fmt(porC, 2) + " %";
 
-            this.state.balanceProveedor = fmtMoney(balanceP);
-            this.state.balanceProveedorMxn = fmtMoney(balancePMxn);
-            this.state.balancePorcentajeProveedor = fmt(porP) + " %";
+            this.state.balanceProveedor = fmtMoney(balanceP, 4);
+            this.state.balanceProveedorMxn = fmtMoney(balancePMxn, 2);
+            this.state.balancePorcentajeProveedor = fmt(porP, 2) + " %";
 
-            this.state.cotizacionAduanaFmt = fmtMoney(cotAduanaUsd);
-            this.state.cotizacionAduanaMxnFmt = fmtMoney(cotAduanaMxn);
+            this.state.cotizacionAduana = cotAduanaMxn;
+            this.state.cotizacionAduanaMxnFmt = fmtMoney(cotAduanaMxn, 2);
 
             // Fechas
             this.state.CRD = p.CRD || "";
@@ -394,7 +401,6 @@ export class PantallaPedido extends Component {
 
             this.state.aviso = p.aviso || [];
 
-            const totalCliNum = toNum(this.state.totalCliente);
             const definicionesCliente = [
                 {
                     numero: 1,
@@ -429,14 +435,15 @@ export class PantallaPedido extends Component {
             this.state.terminosCliente = definicionesCliente
                 .filter((item) => item.porcentaje > 0 || item.fecha)
                 .map((item) => {
-                    const cantidadMonto = totalCliNum !== 0
-                        ? parseFloat(((totalCliNum / 100) * item.porcentaje).toFixed(2))
+                    const cantidadMonto = totalCli !== 0
+                        ? Number(((totalCli / 100) * item.porcentaje).toFixed(decCliente))
                         : 0;
                     return {
                         numero: item.numero,
                         nombre: item.nombreDefecto,
                         porcentaje: item.porcentaje,
                         cantidad: cantidadMonto,
+                        cantidad_fmt: fmt(cantidadMonto, decCliente),
                         fecha_compromiso: item.fecha,
                         campoFecha: item.campoFecha,
                     };
@@ -500,12 +507,26 @@ export class PantallaPedido extends Component {
             );
             this.state.pedido = resultado.data ?? resultado;
             if (resultado.success) {
+                this.notification.add(
+                    `Estado actualizado a: ${resultado.nombre_estado || resultado.nuevo_estado}`,
+                    { type: "success" }
+                );
                 await this.cargarPedido();
             } else {
-                this.notification.add("Faltan Datos para cambiar el estado", { type: "warning" });
+                const detalle =
+                    resultado.mensaje ||
+                    resultado.error ||
+                    "Faltan datos para cambiar el estado.";
+                this.notification.add(detalle, {
+                    title: "No se puede avanzar de estado",
+                    type: "warning",
+                });
             }
         } catch (e) {
-            console.log(e);
+            console.error(e);
+            this.notification.add("Error al intentar cambiar el estado del pedido.", {
+                type: "danger",
+            });
         } finally {
             this.state.cargando = false;
         }

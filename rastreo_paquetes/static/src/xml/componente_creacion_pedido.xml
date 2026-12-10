@@ -13,14 +13,16 @@
                 </button>
             </div>
 
+            <div class="odoo-modal-options">
                 <label class="odoo-check-inline" for="oncambiarModena">
-                                    <span>Cotización en Dolares </span>
-                                    <input type="checkbox"
-                                        id="oncambiarModena"
-                                        class="odoo-checkbox"
-                                        t-att-checked="state.enDolares"
-                                        t-on-change="(ev) => this.oncambiarModena(ev)" />
-                 </label>
+                    <span>Cotización en Dólares</span>
+                    <input type="checkbox"
+                           id="oncambiarModena"
+                           class="odoo-checkbox"
+                           t-att-checked="state.enDolares"
+                           t-on-change="(ev) => this.oncambiarModena(ev)" />
+                </label>
+            </div>
 
             <div class="odoo-list">
                 <t t-if="state.cargando">
@@ -34,10 +36,10 @@
                         <div class="odoo-list-item"
                              t-att-class="{ selected: state.clienteSeleccionadoId === cliente.id }"
                              t-on-click="() => this.onSeleccionarCliente(cliente)">
-                            <span class="odoo-list-item-name">
-                                <t t-esc="cliente.name"/>
-                                <t t-esc="cliente.city || ''"/>
-                            </span>
+                            <div class="odoo-list-item-name">
+                                <span class="odoo-list-item-title" t-esc="cliente.name"/>
+                                <span t-if="cliente.city" class="odoo-list-item-meta" t-esc="cliente.city"/>
+                            </div>
                         </div>
                     </t>
                 </t>
@@ -53,7 +55,6 @@
                     Confirmar
                 </button>
             </t>
-
         </Dialog>
     </t>
 </templates>

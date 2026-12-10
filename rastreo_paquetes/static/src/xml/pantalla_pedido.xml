@@ -367,72 +367,9 @@
                         </div>
                     </div>
 
-                    <div class="odoo-card odoo-card-accent">
-                        <div
-                            class="odoo-card-title d-flex align-items-center justify-content-between">
-                            <span>
-                                Fechas limite de compromiso de Pago
-                                cliente </span>
-                        </div>
 
-                        <div class="cc-card">
-                            <t t-if="state.terminosCliente and state.terminosCliente.length > 0">
-                                <t t-foreach="state.terminosCliente" t-as="t" t-key="t_index">
-                                    <div class="mb-3">
-                                        <label class="odoo-label">
-                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
-
-                                        <strong>
-                                            $<t t-esc="t.cantidad" />
-                                            </strong>
-                                            (<strong>
-                                                <t t-esc="t.porcentaje" />
-                                            </strong>
-                                            %): </label>
-                                        <input type="date"
-                                            class="form-control"
-                                            t-att-value="t.fecha_compromiso"
-                                            t-on-change="(ev) => this.onVerificarFechaTerminoCliente(t_index, ev)" />
-                                    </div>
-                                </t>
-                            </t>
-                            <t t-else="">
-                                <p class="text-muted text-center py-2">Primero agregue términos de
-                                    pago para configurar sus fechas.</p>
-                            </t>
-                        </div>
-                    </div>
 
                     <!-- compromisos de pagoss -->
-                    <div class="odoo-card odoo-card-accent">
-                        <div class="odoo-card-title">
-                            Fechas límite de compromiso de pago - Proveedor </div>
-                        <div class="cc-card">
-                            <t t-if="state.terminos and state.terminos.length > 0">
-                                <t t-foreach="state.terminos" t-as="t" t-key="t_index">
-                                    <div class="mb-3">
-                                        <label class="odoo-label">
-                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
-                                            <strong>
-                                            $<t
-                                                    t-esc="t.cantidad" /></strong> (<strong>
-                                                <t
-                                                    t-esc="t.porcentaje" />
-                                            </strong>
-                                            %): </label>
-                                        <input type="date"
-                                            class="form-control"
-                                            t-att-value="t.fecha_compromiso"
-                                            t-on-change="(ev) => this.onVerificarFechaTermino(t_index, ev)" />
-                                    </div>
-                                </t>
-                            </t>
-                            <t t-else="">
-                                <p class="text-muted text-center py-2">Primero agregue términos de
-                                    pago para configurar sus fechas.</p>
-                            </t>
-                        </div>
-                    </div>
 
                     <div class="odoo-card">
                         <div class="odoo-card-title">
@@ -443,7 +380,7 @@
                                 <thead>
                                     <tr>
                                         <th>Referencia</th>
-                                        <th>Fecha</th>
+                                        <th>Fecha Pago</th>
                                         <th class="text-end">Cantidad </th>
                                         <th class="text-end">Precio Dólar</th>
                                         <th>Estado</th>
@@ -506,6 +443,108 @@
                             <button class="odoo-btn odoo-btn-block odoo-btn-ghost"
                                 t-on-click="() => this.onEditarDetalleCliente('cargar')">
                                 <i class="fa fa-cloud-upload" /> Cargar anticipo </button>
+                        </div>
+                    </div>
+
+
+                    <div class="odoo-card odoo-card-accent">
+                        <div
+                            class="odoo-card-title d-flex align-items-center justify-content-between">
+                            <span>
+                                Fechas limite de compromiso de Pago
+                                cliente </span>
+                        </div>
+
+                        <div class="cc-card">
+                            <t t-if="state.terminosCliente and state.terminosCliente.length > 0">
+                                <t t-foreach="state.terminosCliente" t-as="t" t-key="t_index">
+                                    <div class="mb-3">
+                                        <label class="odoo-label">
+                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
+
+                                        <strong>
+                                            $<t t-esc="t.cantidad" />
+                                            </strong>
+                                            (<strong>
+                                                <t t-esc="t.porcentaje" />
+                                            </strong>
+                                            %): </label>
+                                        <input type="date"
+                                            class="form-control"
+                                            t-att-value="t.fecha_compromiso"
+                                            t-on-change="(ev) => this.onVerificarFechaTerminoCliente(t_index, ev)" />
+                                    </div>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <p class="text-muted text-center py-2">Primero agregue términos de
+                                    pago para configurar sus fechas.</p>
+                            </t>
+                        </div>
+                    </div>
+                    
+                    <div class="odoo-card">
+                        <div class="odoo-card-title"> Detalle de Cliente </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Descripción</th>
+                                        <th class="text-end">Costo</th>
+                                        <th class="text-end">Cant.</th>
+                                        <th class="text-end">SubTotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="state.detalleRacks and state.detalleRacks.length">
+                                        <tr t-foreach="state.detalleRacks" t-as="r" t-key="r.id">
+                                            <td>
+                                                <div
+                                                    style="display: flex; align-items: center; gap: 0.75rem;">
+                                                    <div title="Haz clic para cambiar el color"
+                                                        style="position: relative; cursor: pointer; display: inline-flex; align-items: center;"
+                                                        t-on-click="() => this.onEditarColorRack(r)">
+
+                                                        <span
+                                                            t-att-style="'background-color: ' + (r.colorHex || '#cccccc') + '; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid #ccc; display: inline-block;'" />
+
+                                                        <i class="fa fa-pencil"
+                                                            style="position: absolute; font-size: 0.65rem; background: rgba(0,0,0,0.6); color: #fff; border-radius: 50%; padding: 2px; bottom: -2px; right: -2px;" />
+                                                    </div>
+
+                                                    <div>
+                                                        <strong>
+                                                            <t t-esc="r.rack_nombre or ''" />
+                                                        </strong>
+                                                        <div class="odoo-text-muted"
+                                                            style="font-size: 0.75rem;"> Clave: <t
+                                                                t-esc="r.colorClave || 'N/A'" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-end">
+                                                <t t-esc="r.costo_rack or 0" />
+                                            </td>
+                                            <td class="text-end">
+                                                <t t-esc="r.cantidad_racks or 0" />
+                                            </td>
+                                            <td class="text-end">
+                                                <t t-esc="r.subtotal or 0" />
+                                            </td>
+
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">
+                                                Sin racks registrados
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
@@ -815,7 +854,7 @@
                                 <thead>
                                     <tr>
                                         <th>Referencia</th>
-                                        <th>Fecha de Anticipo</th>
+                                        <th>Fecha pago</th>
                                         <th class="text-end">Cantidad </th>
                                         <th class="text-end">Precio dólar</th>
                                         <th class="text-center">PDF anticipo</th>
@@ -871,71 +910,38 @@
                         </div>
                     </div>
 
-                    <div class="odoo-card">
-
-                        <div class="odoo-card-title"> Detalle de Cliente </div>
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Descripción</th>
-                                        <th class="text-end">Costo</th>
-                                        <th class="text-end">Cant.</th>
-                                        <th class="text-end">SubTotal</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-if="state.detalleRacks and state.detalleRacks.length">
-                                        <tr t-foreach="state.detalleRacks" t-as="r" t-key="r.id">
-                                            <td>
-                                                <div
-                                                    style="display: flex; align-items: center; gap: 0.75rem;">
-                                                    <div title="Haz clic para cambiar el color"
-                                                        style="position: relative; cursor: pointer; display: inline-flex; align-items: center;"
-                                                        t-on-click="() => this.onEditarColorRack(r)">
-
-                                                        <span
-                                                            t-att-style="'background-color: ' + (r.colorHex || '#cccccc') + '; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid #ccc; display: inline-block;'" />
-
-                                                        <i class="fa fa-pencil"
-                                                            style="position: absolute; font-size: 0.65rem; background: rgba(0,0,0,0.6); color: #fff; border-radius: 50%; padding: 2px; bottom: -2px; right: -2px;" />
-                                                    </div>
-
-                                                    <div>
-                                                        <strong>
-                                                            <t t-esc="r.rack_nombre or ''" />
-                                                        </strong>
-                                                        <div class="odoo-text-muted"
-                                                            style="font-size: 0.75rem;"> Clave: <t
-                                                                t-esc="r.colorClave || 'N/A'" />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="text-end">
-                                                <t t-esc="r.costo_rack or 0" />
-                                            </td>
-                                            <td class="text-end">
-                                                <t t-esc="r.cantidad_racks or 0" />
-                                            </td>
-                                            <td class="text-end">
-                                                <t t-esc="r.subtotal or 0" />
-                                            </td>
-
-                                        </tr>
-                                    </t>
-                                    <t t-else="">
-                                        <tr>
-                                            <td colspan="6" class="text-center text-muted">
-                                                Sin racks registrados
-                                            </td>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
+                                        <div class="odoo-card odoo-card-accent">
+                        <div class="odoo-card-title">
+                            Fechas límite de compromiso de pago - Proveedor </div>
+                        <div class="cc-card">
+                            <t t-if="state.terminos and state.terminos.length > 0">
+                                <t t-foreach="state.terminos" t-as="t" t-key="t_index">
+                                    <div class="mb-3">
+                                        <label class="odoo-label">
+                                            <t t-esc="t.nombre or ('Término ' + (t_index + 1))" />
+                                            <strong>
+                                            $<t
+                                                    t-esc="t.cantidad" /></strong> (<strong>
+                                                <t
+                                                    t-esc="t.porcentaje" />
+                                            </strong>
+                                            %): </label>
+                                        <input type="date"
+                                            class="form-control"
+                                            t-att-value="t.fecha_compromiso"
+                                            t-on-change="(ev) => this.onVerificarFechaTermino(t_index, ev)" />
+                                    </div>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <p class="text-muted text-center py-2">Primero agregue términos de
+                                    pago para configurar sus fechas.</p>
+                            </t>
                         </div>
                     </div>
+
+
+ 
 
                     
                     <!-- DETALLE DE COMPRA (SOLO LECTURA) -->
@@ -1006,7 +1012,7 @@
 
             <div class="odoo-card mt-3">
                 <div class="odoo-card-title">
-                    <i class="fa fa-history" /> Tabla de actualizaciones
+                    <i class="fa fa-history" /> Actualizaciones
                 <button
                     type="button"
                     class="btn btn-outline-danger"

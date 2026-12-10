@@ -55,10 +55,7 @@ class rastreo_paquetes(models.Model):
     pdf_aviso_nombre = fields.Char(string='Nombre de PDF')
 
     cotizacion_aduana = fields.Monetary(string='Costo de la cotizacion aduanal')
-    cotizacion_aduana_costo_dolar = fields.Float(
-        string='Tipo de cambio cotización aduanal',
-        digits=(12, 4)
-    )
+
     pdf_cotizacion_aduana = fields.Binary(string='Costo de la cotizacion aduanal')
     pdf_cotizacion_aduana_nombre = fields.Char(string='Nombre del PDF de la cotizacion aduanal')
 
@@ -356,14 +353,22 @@ class rastreo_paquetes(models.Model):
         pedido = self.browse(pedido_id)
         if not pedido.exists():
             return {'success': False, 'error': 'Pedido no encontrado'}
+
         if pedido.estado == 'fase_inicial':
             return {
                 'success': False,
-                'error': 'El pedido aún está en fase inicial.'
+                'mensaje': 'El pedido aún está en Fase Inicial. Confirma el croquis/cotización primero.'
+            }
+
+        if pedido.estado == 'entregado':
+            return {
+                'success': False,
+                'mensaje': 'El pedido ya se encuentra en su estado final (Entregado).'
             }
 
         hoy = fields.Date.context_today(self.with_context(tz='America/Mazatlan'))
         siguiente_estado = ''
+        motivo_faltante = ''
 
         estados_validos = [
             'produccion',
@@ -382,28 +387,49 @@ class rastreo_paquetes(models.Model):
             fecha_limite_prod = pedido.fecha_termino_produccion or (
                 pedido.fecha_creacion + timedelta(days=20) if pedido.fecha_creacion else False
             )
-            if fecha_limite_prod and hoy >= fecha_limite_prod:
+            if not fecha_limite_prod:
+                motivo_faltante = 'Falta la "Fecha de término de producción" o la "Fecha de creación de pedido"'
+            elif hoy < fecha_limite_prod:
+                motivo_faltante = f'Aún no se cumple la fecha de término de producción ({fecha_limite_prod.strftime("%d/%m/%Y")})'
+            elif pedido.forwarder == False:
+                motivo_faltante = f'¿No se ha encontrado forwarder?'
+            else:
                 siguiente_estado = 'en_origen'
 
         elif pedido.estado == 'en_origen':
-            if pedido.CRD and hoy >= pedido.CRD:
+            if not pedido.CRD:
+                motivo_faltante = 'Falta la fecha "Cargo Ready Date (CRD)".'
+            elif hoy < pedido.CRD:
+                motivo_faltante = f'Aún no se cumple la fecha CRD ({pedido.CRD.strftime("%d/%m/%Y")}).'
+            else:
                 siguiente_estado = 'puerto_origen'
 
         elif pedido.estado == 'puerto_origen':
-            # pedido.ETD siempre devuelve el último ETD subido
-            if pedido.ETD and hoy >= pedido.ETD:
+            if not pedido.ETD:
+                motivo_faltante = 'Falta al menos una fecha "ETD (Estimated Time of Departure)".'
+            elif hoy < pedido.ETD:
+                motivo_faltante = f'Aún no se cumple la fecha ETD ({pedido.ETD.strftime("%d/%m/%Y")}).'
+            else:
                 siguiente_estado = 'agua'
 
         elif pedido.estado == 'agua':
-            if pedido.ETA and hoy >= pedido.ETA:
+            if not pedido.ETA:
+                motivo_faltante = 'Falta registrar al menos una fecha "ETA (Estimated Time of Arrival)".'
+            elif hoy < pedido.ETA:
+                motivo_faltante = f'Aún no se cumple la fecha ETA ({pedido.ETA.strftime("%d/%m/%Y")}).'
+            else:
                 siguiente_estado = 'puerto_destino'
 
         elif pedido.estado == 'puerto_destino':
-            if pedido.salida_aduana:
+            if not pedido.salida_aduana:
+                motivo_faltante = 'Falta marcar la casilla "Salida de Aduana" (y guardar cambios)'
+            else:
                 siguiente_estado = 'camino_cliente'
 
         elif pedido.estado == 'camino_cliente':
-            if pedido.pdf_evidencia_entregado:
+            if not pedido.pdf_evidencia_entregado:
+                motivo_faltante = 'Falta subir el documento PDF "Evidencia de entregado a cliente".'
+            else:
                 siguiente_estado = 'entregado'
 
         if not siguiente_estado or siguiente_estado == pedido.estado:
@@ -411,7 +437,7 @@ class rastreo_paquetes(models.Model):
                 'success': False,
                 'id': pedido.id,
                 'estado_actual': pedido.estado,
-                'mensaje': 'Aún no se cumplen las condiciones de fecha o evidencia para cambiar de fase.'
+                'mensaje': motivo_faltante or 'Aún no se cumplen las condiciones para cambiar de fase.',
             }
 
         pedido.write({'estado': siguiente_estado})
@@ -437,7 +463,8 @@ class rastreo_paquetes(models.Model):
         return {
             'success': True,
             'id': pedido.id,
-            'nuevo_estado': siguiente_estado
+            'nuevo_estado': siguiente_estado,
+            'nombre_estado': nombre_estado,
         }
 
     ## PDFs ---------------------------------------------------------------------------------
@@ -1564,7 +1591,6 @@ class rastreo_paquetes(models.Model):
                 'fecha_creacion': pedido.fecha_creacion or '',
 
                 'cotizacion_aduana': pedido.cotizacion_aduana or 0,
-                'cotizacion_aduana_costo_dolar': pedido.cotizacion_aduana_costo_dolar or 0,
                 'pdf_cotizacion_aduana': bool(pedido.pdf_cotizacion_aduana),
 
                 'origen': pedido.origen or '',
@@ -1867,7 +1893,6 @@ class rastreo_paquetes(models.Model):
 
         pedido.write({
             'cotizacion_aduana': float(costo_usd or 0.0),
-            'cotizacion_aduana_costo_dolar': float(costo_dolar or 0.0),
         })
 
         return {'success': True}

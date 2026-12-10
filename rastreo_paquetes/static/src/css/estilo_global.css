@@ -1,54 +1,77 @@
 /* ============================================================
-   ESTILOS GLOBALES - MÓDULO RASTREO
-   Configuración de variables raíz (colores, radios, sombras)
+   ESTILOS GLOBALES - MÓDULO RASTREO (ODOO 19 LIGHT & DARK)
    ============================================================ */
 
 :root {
-    --odoo-primary:        #875a7b;
-    --odoo-primary-hover:  #6c4762;
-    --odoo-primary-soft:   #cbceff;
-    --odoo-accent:         #96598a;
-    --odoo-cyan:           #936289;
-    --odoo-cyan-hover:     #924182;
+    --odoo-primary:          #875a7b;
+    --odoo-primary-hover:    #6c4762;
+    --odoo-primary-soft:     light-dark(#cbceff, rgba(135, 90, 123, 0.35));
+    --odoo-primary-tint:     light-dark(#f8f2f6, rgba(135, 90, 123, 0.22));
+    --odoo-accent:           light-dark(#96598a, #c084b5);
+    --odoo-cyan:             #936289;
+    --odoo-cyan-hover:       #924182;
 
-    --odoo-bg:             #f4f6f9;
-    --odoo-card-bg:        #ffffff;
-    --odoo-border:         #e3e8ef;
-    --odoo-border-soft:    #e2e8f0;
+    /* Superficies sincronizadas con Odoo 19 (web.assets_backend / web.assets_web_dark) */
+    --odoo-bg:               var(--o-view-background-color, light-dark(#f4f6f9, #181a20));
+    --odoo-card-bg:          var(--bs-body-bg, light-dark(#ffffff, #22252e));
+    --odoo-surface-subtle:   var(--bs-tertiary-bg, light-dark(#f8fafc, #292d38));
+    --odoo-hover-bg:         light-dark(#f4f6fb, #2e3340);
+    --odoo-column-bg:        light-dark(#e9ecef, #1c1f27);
 
-    --odoo-text:           #2c3548;
-    --odoo-text-muted:     #7a869a;
-    --odoo-text-strong:    #1e293b;
+    /* Inputs */
+    --odoo-input-bg:         light-dark(#f4f6f8, #2a2e39);
+    --odoo-input-focus-bg:   light-dark(#ffffff, #313644);
 
-    --odoo-radius-sm:      0.375rem;
-    --odoo-radius-md:      0.625rem;
-    --odoo-radius-lg:      0.875rem;
+    /* Bordes y Scrollbars */
+    --odoo-border:           var(--bs-border-color, light-dark(#e3e8ef, #363b49));
+    --odoo-border-soft:      light-dark(#e2e8f0, #2f3442);
+    --odoo-scrollbar-thumb:  light-dark(#cbd5e1, #474e61);
+    --odoo-scrollbar-track:  light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.04));
 
-    --odoo-shadow-sm:      0 1px 3px rgba(20, 30, 60, 0.06);
-    --odoo-shadow-md:      0 2px 8px rgba(20, 30, 60, 0.08);
-    --odoo-shadow-lg:      0 4px 18px rgba(0, 0, 0, 0.08);
+    /* Tipografía */
+    --odoo-text:             var(--bs-body-color, light-dark(#2c3548, #dce1eb));
+    --odoo-text-muted:       var(--bs-secondary-color, light-dark(#7a869a, #949eb2));
+    --odoo-text-strong:      var(--bs-emphasis-color, light-dark(#1e293b, #f1f5f9));
+
+    /* Badges adaptativos */
+    --odoo-badge-info-bg:    light-dark(#e2fdea, rgba(34, 197, 94, 0.18));
+    --odoo-badge-info-fg:    light-dark(#1d8c37, #86efac);
+    --odoo-badge-info-bd:    light-dark(#abdcb6, rgba(34, 197, 94, 0.35));
+
+    --odoo-badge-med-bg:     light-dark(#fff4d1, rgba(234, 179, 8, 0.18));
+    --odoo-badge-med-fg:     light-dark(#a27f1e, #fde047);
+    --odoo-badge-med-bd:     light-dark(#fce9af, rgba(234, 179, 8, 0.35));
+
+    --odoo-badge-urg-bg:     light-dark(#fadedb, rgba(239, 68, 68, 0.18));
+    --odoo-badge-urg-fg:     light-dark(#c12018, #fca5a5);
+    --odoo-badge-urg-bd:     light-dark(#ffd2d0, rgba(239, 68, 68, 0.35));
+
+    --odoo-radius-sm:        0.375rem;
+    --odoo-radius-md:        0.625rem;
+    --odoo-radius-lg:        0.875rem;
+
+    --odoo-shadow-sm:        light-dark(0 1px 3px rgba(20, 30, 60, 0.06), 0 1px 3px rgba(0, 0, 0, 0.35));
+    --odoo-shadow-md:        light-dark(0 2px 8px rgba(20, 30, 60, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45));
+    --odoo-shadow-lg:        light-dark(0 4px 18px rgba(0, 0, 0, 0.08), 0 6px 20px rgba(0, 0, 0, 0.55));
 }
 
 /* ============================================================
    LAYOUT GENERAL DE PANTALLAS
-   Contenedor base fluido que permite el scroll natural
    ============================================================ */
 
 .odoo-screen {
     background: var(--odoo-bg);
-    padding: 1rem;
+    padding: 0.85rem 1rem;
     box-sizing: border-box;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--odoo-text);
     height: 100%;
-    
     min-height: 0;
     overflow-y: auto;
 }
 
 /* ============================================================
    ENCABEZADO DE PANTALLA
-   Barra superior con título, buscador y acciones flexibles
    ============================================================ */
 
 .odoo-screen-header {
@@ -56,17 +79,19 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.6rem;
-    margin-bottom: 0.75rem;
-    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.65rem;
+    padding: 0.55rem 0.8rem;
     background: var(--odoo-card-bg);
+    border: 1px solid var(--odoo-border);
     border-radius: var(--odoo-radius-md);
     box-shadow: var(--odoo-shadow-sm);
+    flex-shrink: 0;
 }
 
 .odoo-screen-header h2 {
     margin: 0;
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--odoo-text-strong);
 }
 
@@ -82,31 +107,34 @@
     left: 0.875rem;
     top: 50%;
     transform: translateY(-50%);
-    color: #888;
+    color: var(--odoo-text-muted);
     font-size: 0.875rem;
 }
 
 .odoo-search-input {
     width: 100%;
-    padding: 0.625rem 1rem 0.625rem 2.5rem;
+    padding: 0.55rem 1rem 0.55rem 2.5rem;
     font-size: 0.875rem;
-    color: #495057;
-    background-color: #f4f6f8;
-    border: 1px solid #e1e4e8;
+    color: var(--odoo-text);
+    background-color: var(--odoo-input-bg);
+    border: 1px solid var(--odoo-border);
     border-radius: var(--odoo-radius-sm);
     outline: none;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+}
+
+.odoo-search-input::placeholder {
+    color: var(--odoo-text-muted);
 }
 
 .odoo-search-input:focus {
-    background-color: #fff;
-    border-color: var(--odoo-cyan);
-    box-shadow: 0 0 0 3px rgba(82, 230, 253, 0.2);
+    background-color: var(--odoo-input-focus-bg);
+    border-color: var(--odoo-accent);
+    box-shadow: 0 0 0 3px var(--odoo-primary-tint);
 }
 
 /* ============================================================
    TARJETAS (CARDS)
-   Bloques de contenido y contenedores visuales principales
    ============================================================ */
 
 .odoo-card {
@@ -139,7 +167,6 @@
 
 /* ============================================================
    BOTONES
-   Definición de variantes, estados y responsividad de botones
    ============================================================ */
 
 .odoo-btn {
@@ -147,10 +174,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.95rem;
     border: none;
     border-radius: var(--odoo-radius-sm);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
@@ -172,21 +199,48 @@
     }
 }
 
-.odoo-btn-primary { background: var(--odoo-primary); color: #fff; }
-.odoo-btn-primary:hover:not(:disabled) { background: var(--odoo-primary-hover); box-shadow: 0 4px 8px rgba(135, 90, 123, 0.25); }
-.odoo-btn-ghost { background: #fff; color: var(--odoo-text); border: 1px solid var(--odoo-border); }
-.odoo-btn-ghost:hover:not(:disabled) { background: #f4f6fb; border-color: var(--odoo-accent); color: var(--odoo-accent); }
-.odoo-btn-secondary { background: #e0e0e0; color: #333; }
-.odoo-btn-secondary:hover:not(:disabled) { background: #cfcfcf; }
-.odoo-btn-cyan { background-color: var(--odoo-cyan); color: #fff; }
-.odoo-btn-cyan:hover:not(:disabled) { background-color: var(--odoo-cyan-hover); }
+.odoo-btn-primary {
+    background: var(--odoo-primary);
+    color: #ffffff;
+}
+.odoo-btn-primary:hover:not(:disabled) {
+    background: var(--odoo-primary-hover);
+    box-shadow: 0 4px 8px rgba(135, 90, 123, 0.28);
+}
+
+.odoo-btn-ghost {
+    background: var(--odoo-card-bg);
+    color: var(--odoo-text);
+    border: 1px solid var(--odoo-border);
+}
+.odoo-btn-ghost:hover:not(:disabled) {
+    background: var(--odoo-hover-bg);
+    border-color: var(--odoo-accent);
+    color: var(--odoo-accent);
+}
+
+.odoo-btn-secondary {
+    background: var(--odoo-surface-subtle);
+    color: var(--odoo-text-strong);
+    border: 1px solid var(--odoo-border);
+}
+.odoo-btn-secondary:hover:not(:disabled) {
+    background: var(--odoo-hover-bg);
+}
+
+.odoo-btn-cyan {
+    background-color: var(--odoo-cyan);
+    color: #ffffff;
+}
+.odoo-btn-cyan:hover:not(:disabled) {
+    background-color: var(--odoo-cyan-hover);
+}
 
 .odoo-btn-block { width: 100%; padding: 0.625rem; font-size: 0.95rem; }
 .odoo-btn-sm { padding: 0.3125rem 0.75rem; font-size: 0.78rem; }
 
 /* ============================================================
    CAMPOS DE FORMULARIO
-   Estilos para inputs, selects y textareas compatibles con Bootstrap
    ============================================================ */
 
 .odoo-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.625rem; }
@@ -197,22 +251,22 @@
     padding: 0.4375rem 0.625rem;
     border: 1px solid var(--odoo-border);
     border-radius: var(--odoo-radius-sm);
-    background: #fafbff;
+    background: var(--odoo-input-bg);
     font-size: 0.88rem;
     color: var(--odoo-text);
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 
 .odoo-input:focus, .odoo-select:focus, .odoo-textarea:focus, .form-control:focus {
     outline: none;
     border-color: var(--odoo-accent);
-    box-shadow: 0 0 0 3px rgba(124, 92, 191, 0.15);
-    background: #fff;
+    box-shadow: 0 0 0 3px var(--odoo-primary-tint);
+    background: var(--odoo-input-focus-bg);
+    color: var(--odoo-text-strong);
 }
 
 /* ============================================================
    FILAS DE RESULTADOS
-   Pares etiqueta-valor para resúmenes estadísticos o financieros
    ============================================================ */
 
 .odoo-result-row {
@@ -227,35 +281,69 @@
 .odoo-result-value { font-weight: 700; color: var(--odoo-accent); font-size: 0.95rem; }
 
 /* ============================================================
-   SCROLLBAR PERSONALIZADA
-   Estilos estéticos para barras de desplazamiento internas
+   SCROLLBARS PERSONALIZADAS Y BARRA SUPERIOR SINCRONIZADA
    ============================================================ */
 
 .odoo-scroll {
     overflow-y: auto;
     overflow-x: hidden;
-    padding-right: 0.375rem;
+    padding-right: 0.25rem;
     scrollbar-width: thin;
-    scrollbar-color: #d6dce8 transparent;
+    scrollbar-color: var(--odoo-scrollbar-thumb) transparent;
 }
-.odoo-scroll::-webkit-scrollbar { width: 0.5rem; }
-.odoo-scroll::-webkit-scrollbar-thumb { background: #d6dce8; border-radius: 0.5rem; }
+.odoo-scroll::-webkit-scrollbar { width: 0.45rem; }
+.odoo-scroll::-webkit-scrollbar-thumb {
+    background: var(--odoo-scrollbar-thumb);
+    border-radius: 0.5rem;
+}
+
+/* Barra horizontal superior visible encima de tabla y tarjetas */
+.odoo-top-scrollbar {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-shrink: 0;
+    background: var(--odoo-scrollbar-track);
+    border-radius: var(--odoo-radius-sm);
+    margin-bottom: 0.35rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--odoo-scrollbar-thumb) var(--odoo-scrollbar-track);
+}
+
+.odoo-top-scrollbar::-webkit-scrollbar {
+    height: 0.55rem;
+}
+
+.odoo-top-scrollbar::-webkit-scrollbar-track {
+    background: var(--odoo-scrollbar-track);
+    border-radius: var(--odoo-radius-sm);
+}
+
+.odoo-top-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--odoo-scrollbar-thumb);
+    border-radius: var(--odoo-radius-sm);
+}
+
+.odoo-top-scrollbar-inner {
+    height: 1px;
+    pointer-events: none;
+}
 
 /* ============================================================
-   VISTA TABLERO (TABLA ESTILO EXCEL)
-   Contenedor tabular con celdas ajustables y sticky headers
+   VISTA TABLERO (TABLA LIMITADA AL VIEWPORT)
    ============================================================ */
 
 .odoo-table-container {
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    max-height: 75vh;
-    overflow: auto; /* Scroll nativo fluido y compatible con sticky headers */
+    overflow: auto;
     background: var(--odoo-card-bg);
     border-radius: var(--odoo-radius-md);
     box-shadow: var(--odoo-shadow-sm);
     border: 1px solid var(--odoo-border);
     scrollbar-width: thin;
-    scrollbar-color: #d6dce8 transparent;
+    scrollbar-color: var(--odoo-scrollbar-thumb) transparent;
 }
 
 .odoo-table-container::-webkit-scrollbar {
@@ -264,38 +352,9 @@
 }
 
 .odoo-table-container::-webkit-scrollbar-thumb {
-    background: #d6dce8;
+    background: var(--odoo-scrollbar-thumb);
     border-radius: 0.5rem;
 }
-
-.odoo-top-scroll-wrapper {
-    overflow-x: auto;
-    overflow-y: hidden;
-    transform: scaleY(-1); /* Mueve la barra de desplazamiento arriba */
-    width: 100%;
-    scrollbar-width: thin;
-    scrollbar-color: #d6dce8 transparent;
-}
-
-.odoo-top-scroll-content {
-    height: 1px;
-}
-
-/* Invierte el contenido interno para que no se vea de cabeza */
-.odoo-top-scroll-wrapper > * {
-    transform: scaleY(-1);
-}
-
-/* Personalización de la barra superior para Webkit (Chrome, Edge, Safari) */
-.odoo-top-scroll-wrapper::-webkit-scrollbar {
-    height: 0.5rem;
-}
-.odoo-top-scroll-wrapper::-webkit-scrollbar-thumb {
-    background: #d6dce8;
-    border-radius: 0.5rem;
-}
-
-
 
 .odoo-table {
     display: flex;
@@ -304,22 +363,22 @@
     width: 100%;
 }
 
-.odoo-table-header, 
+.odoo-table-header,
 .odoo-table-row {
     display: grid;
     align-items: center;
-    width: max-content; 
+    width: max-content;
     min-width: 100%;
     border-bottom: 1px solid var(--odoo-border-soft);
 }
 
 .odoo-table-header {
-    background-color: #f8fafc;
+    background-color: var(--odoo-surface-subtle);
     position: sticky;
     top: 0;
     z-index: 10;
     border-bottom: 2px solid var(--odoo-border);
-    font-weight: 600;
+    font-weight: 700;
     font-size: 0.75rem;
     color: var(--odoo-text-strong);
     text-transform: uppercase;
@@ -329,19 +388,22 @@
 .odoo-table-row {
     transition: background-color 0.15s ease;
     font-size: 0.85rem;
+    color: var(--odoo-text);
 }
 
-.odoo-table-row:hover { background-color: #f8f9fc; }
+.odoo-table-row:hover {
+    background-color: var(--odoo-hover-bg);
+}
 
 .odoo-th, .odoo-td {
-    padding: 0.375rem 0.25rem;
+    padding: 0.42rem 0.35rem;
     border-right: 1px solid var(--odoo-border-soft);
     height: 100%;
     display: flex;
     align-items: center;
     box-sizing: border-box;
     min-width: 0;
-    overflow: hidden; 
+    overflow: hidden;
 }
 
 .odoo-th:last-child, .odoo-td:last-child { border-right: none; }
@@ -357,7 +419,7 @@
 .odoo-text-right { justify-content: flex-end; text-align: right; }
 .odoo-text-center { justify-content: center; text-align: center; }
 .odoo-text-muted { color: var(--odoo-text-muted); }
-.odoo-text-danger { color: #a81e1e; }
+.odoo-text-danger { color: light-dark(#a81e1e, #f87171); }
 
 .odoo-td-actions { justify-content: center; gap: 0.25rem; padding: 0.25rem; }
 .odoo-btn-icon {
@@ -369,6 +431,10 @@
     padding: 0.25rem 0.5rem;
     transition: all 0.2s;
     font-size: 0.85rem;
+}
+.odoo-btn-icon:hover {
+    background: var(--odoo-hover-bg);
+    color: var(--odoo-accent);
 }
 
 .odoo-badge {
@@ -382,7 +448,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.odoo-badge-warning { background-color: #fef3c7; color: #92330e; border: 1px solid #fde378; }
+.odoo-badge-warning {
+    background-color: var(--odoo-badge-med-bg);
+    color: var(--odoo-badge-med-fg);
+    border: 1px solid var(--odoo-badge-med-bd);
+}
 
 .odoo-th.resizable { position: relative; padding-right: 1.125rem; }
 .resizer {
@@ -400,7 +470,6 @@
 
 /* ============================================================
    HEADER AVANZADO Y KPIS
-   Tarjetas de métricas y indicadores clave en cabecera
    ============================================================ */
 
 .odoo-header-right {
@@ -408,13 +477,13 @@
     align-items: center;
     gap: 1rem;
     margin-left: auto;
-    flex-wrap: wrap; 
+    flex-wrap: wrap;
 }
 
 .odoo-header-kpis {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     flex-wrap: wrap;
 }
 
@@ -422,20 +491,19 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 0.25rem 0.75rem;
-    background: #f8fafc;
+    padding: 0.3rem 0.75rem;
+    background: var(--odoo-surface-subtle);
     border: 1px solid var(--odoo-border);
     border-left: 3px solid var(--odoo-primary);
     border-radius: var(--odoo-radius-sm);
-    min-width: 8rem;
-    height: 38px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    min-width: 8.5rem;
+    min-height: 2.55rem;
+    box-shadow: var(--odoo-shadow-sm);
     transition: all 0.2s ease;
 }
 
 .odoo-kpi-card:hover {
-    background: #fff;
-    box-shadow: var(--odoo-shadow-sm);
+    background: var(--odoo-card-bg);
     transform: translateY(-1px);
 }
 
@@ -449,63 +517,65 @@
     letter-spacing: 0.05em;
     color: var(--odoo-text-muted);
     font-weight: 700;
-    line-height: 1;
-    margin-bottom: 0.125rem;
+    line-height: 1.1;
+    margin-bottom: 0.15rem;
+}
+
+.odoo-kpi-sub {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--odoo-text-strong);
+    line-height: 1.2;
 }
 
 .odoo-kpi-value {
     font-size: 0.9rem;
     font-weight: 700;
     color: var(--odoo-text-strong);
-    line-height: 1;
+    line-height: 1.1;
 }
 
 .odoo-kpi-card-danger .odoo-kpi-value {
-    color: #b91c1c;
+    color: light-dark(#b91c1c, #fca5a5);
 }
 
 .aviso-lista {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.35rem;
     align-items: center;
 }
 
-/* Base de la etiqueta */
 .aviso-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.25em 0.5m;
+    padding: 0.2em 0.5em;
     border-radius: 0.75em;
-    font-size: 0.8em;
+    font-size: 0.78em;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.35;
     white-space: normal;
     word-break: break-word;
     max-width: 100%;
-    border: 0.0625em solid transparent; /* 1px aprox. en em */
-    transition: background-color 0.2s ease, color 0.2s ease;
+    border: 1px solid transparent;
 }
 
-/* Verde - información */
 .aviso-info {
-    background-color: #e2fdea;
-    color: #1d8c37;
-    border-color: #abdcb6;
+    background-color: var(--odoo-badge-info-bg);
+    color: var(--odoo-badge-info-fg);
+    border-color: var(--odoo-badge-info-bd);
 }
 
-/* Amarillo - media */
 .aviso-media {
-    background-color: #fff4d1;
-    color: #a27f1e;
-    border-color: #fce9af;
+    background-color: var(--odoo-badge-med-bg);
+    color: var(--odoo-badge-med-fg);
+    border-color: var(--odoo-badge-med-bd);
 }
 
-/* Rojo - urgente */
 .aviso-urgente {
-    background-color: #fadedb;
-    color: #c12018;
-    border-color: #ffd2d0;
+    background-color: var(--odoo-badge-urg-bg);
+    color: var(--odoo-badge-urg-fg);
+    border-color: var(--odoo-badge-urg-bd);
 }
 
 /* ============================================================
@@ -518,71 +588,22 @@
     gap: 0.5rem;
     width: 100%;
     margin-top: 0.5rem;
+    max-height: 45vh;
+    overflow-y: auto;
+    padding: 0.15rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--odoo-scrollbar-thumb) transparent;
 }
 
-/* Mensajes de carga o vacío */
 .odoo-list-empty {
     padding: 1.5rem;
     text-align: center;
     color: var(--odoo-text-muted);
     font-size: 0.85rem;
-    background: #f8fafc;
+    background: var(--odoo-surface-subtle);
     border: 1px dashed var(--odoo-border);
     border-radius: var(--odoo-radius-sm);
     margin: 0;
-}
-
-/* Elemento individual de la lista estilo tarjeta compacta */
-.odoo-list-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.625rem 0.875rem;
-    background: var(--odoo-card-bg);
-    border: 1px solid var(--odoo-border);
-    border-radius: var(--odoo-radius-sm);
-    box-shadow: var(--odoo-shadow-sm);
-    transition: all 0.2s ease;
-}
-
-
-/* Contenedor del texto (Nombre, Cantidad, Subtotal) */
-.odoo-list-item-name {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    font-size: 0.88rem;
-    color: var(--odoo-text-strong);
-    font-weight: 500;
-    gap: 1rem;
-}
-
-
-/* Fila de búsqueda dentro de modales */
-.odoo-search-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-}
-
-.odoo-search-row .odoo-input {
-    flex: 1;
-}
-
-/* Scroll interno para listas largas en modales */
-.odoo-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-    margin-top: 0.5rem;
-    max-height: 45vh;
-    overflow-y: auto;
-    padding: 0.15rem;
-    scrollbar-width: thin;
-    scrollbar-color: #d6dce8 transparent;
 }
 
 .odoo-list-item {
@@ -603,28 +624,44 @@
 
 .odoo-list-item:hover {
     border-color: var(--odoo-accent);
-    background-color: #faf7f9;
+    background-color: var(--odoo-hover-bg);
     box-shadow: var(--odoo-shadow-md);
     transform: translateY(-1px);
 }
 
-/* ============================================================
-   ESTADO SELECCIONADO EN LISTAS
-   ============================================================ */
+.odoo-list-item-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 0.88rem;
+    color: var(--odoo-text-strong);
+    font-weight: 500;
+    gap: 1rem;
+}
+
+.odoo-search-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.odoo-search-row .odoo-input {
+    flex: 1;
+}
 
 .odoo-list-item.selected {
-    background-color: #f5ebf2;
+    background-color: var(--odoo-primary-tint);
     border-color: var(--odoo-primary);
     border-left: 4px solid var(--odoo-primary);
-    box-shadow: 0 2px 8px rgba(135, 90, 123, 0.18);
 }
 
 .odoo-list-item.selected .odoo-list-item-name {
-    color: var(--odoo-primary-hover);
+    color: var(--odoo-text-strong);
     font-weight: 700;
 }
 
-/* Indicador visual de check a la derecha del elemento seleccionado */
 .odoo-list-item.selected::after {
     content: "\f00c";
     font-family: "FontAwesome";
@@ -640,35 +677,693 @@
     font-size: 0.72rem;
 }
 
-@media (max-width: 48em) { /* ~768px en em */
-    .aviso-lista {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.25rem;
-    }
-    .aviso-badge {
-        width: 100%;
-        justify-content: flex-start;
-        font-size: 0.75em;
-    }
+/* ============================================================
+   PANTALLA 1: DASHBOARD PRINCIPAL (VIEWPORT FIJO + KANBAN)
+   ============================================================ */
+
+.odoo-dashboard {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden; /* Evita scroll global y mantiene fija la cabecera */
+}
+
+.odoo-dashboard-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* Contenedor de columnas Kanban limitado al alto disponible de pantalla */
+.odoo-screen-columns {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 0.85rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0 0.35rem 0;
+    align-items: stretch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--odoo-scrollbar-thumb) transparent;
+}
+
+.odoo-screen-columns::-webkit-scrollbar {
+    height: 0.5rem;
+}
+.odoo-screen-columns::-webkit-scrollbar-thumb {
+    background: var(--odoo-scrollbar-thumb);
+    border-radius: 0.5rem;
+}
+
+.odoo-column {
+    flex: 0 0 21rem;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    background: var(--odoo-column-bg);
+    border-radius: var(--odoo-radius-md);
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--odoo-shadow-sm);
+    border: 1px solid var(--odoo-border);
+}
+
+.odoo-column-header {
+    font-weight: 700;
+    padding: 0.6rem 0.75rem;
+    background: var(--odoo-card-bg);
+    border-radius: var(--odoo-radius-sm);
+    margin-bottom: 0.5rem;
+    text-align: left;
+    flex-shrink: 0;
+    color: var(--odoo-text-strong);
+    font-size: 0.9rem;
+    box-shadow: var(--odoo-shadow-sm);
+    border: 1px solid var(--odoo-border-soft);
+    border-left: 0.25rem solid var(--odoo-primary);
+}
+
+/* Área interna scrolleable por columna */
+.odoo-column-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.1rem 0.2rem 0.25rem 0.1rem;
+}
+
+.odoo-column-card,
+.odoo-kanban-card {
+    background: var(--odoo-card-bg);
+    padding: 0.55rem 0.65rem;
+    border-radius: var(--odoo-radius-sm);
+    box-shadow: var(--odoo-shadow-sm);
+    border: 1px solid var(--odoo-border);
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex-shrink: 0;
+}
+
+.odoo-kanban-card:hover {
+    box-shadow: var(--odoo-shadow-md);
+    border-color: var(--odoo-accent);
+}
+
+.odoo-kanban-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--odoo-text-strong);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--odoo-border-soft);
+    padding-bottom: 0.375rem;
+    margin-bottom: 0.125rem;
+}
+
+.odoo-kanban-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--odoo-text-muted);
+}
+
+.odoo-kanban-body span,
+.odoo-kanban-body strong {
+    color: var(--odoo-text);
+}
+
+.odoo-kanban-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px dashed var(--odoo-border-soft);
 }
 
 /* ============================================================
-   MEDIA QUERIES GLOBALES
-   Adaptación fluida de tipografías, botones y KPIs en pantallas menores
+   PANTALLA 2: FORMULARIO DE PEDIDO
+   ============================================================ */
+
+.odoo-screen-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    height: auto;
+}
+
+.odoo-col-left, .odoo-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 0;
+    color: var(--odoo-text);
+    font-size: 0.85rem;
+}
+
+.table th {
+    font-weight: 600;
+    color: var(--odoo-text-strong);
+    border-bottom-width: 1px;
+}
+
+.row.g-3 {
+    margin-bottom: 0.5rem;
+}
+
+/* ============================================================
+   PANTALLA 3: CREACIÓN DE CROQUIS
+   ============================================================ */
+
+.o_creacion_croquis {
+    background: var(--odoo-bg);
+    padding: 1rem;
+    box-sizing: border-box;
+    color: var(--odoo-text);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.o_creacion_croquis .cc-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 1rem;
+    align-items: start;
+    height: auto;
+}
+
+.o_creacion_croquis .cc-col-left,
+.o_creacion_croquis .cc-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    height: auto;
+}
+
+.o_creacion_croquis .cc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-shrink: 0;
+}
+
+.o_creacion_croquis .cc-card {
+    background: var(--odoo-card-bg);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-lg);
+    padding: 0.875rem 1rem;
+    box-shadow: var(--odoo-shadow-sm);
+    flex-shrink: 0;
+}
+
+.cc-card-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--odoo-text-strong);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.cc-card-croquis {
+    display: flex;
+    flex-direction: column;
+    background: var(--odoo-card-bg);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-lg);
+    box-shadow: var(--odoo-shadow-sm);
+    overflow: hidden;
+    height: auto;
+}
+
+.cc-croquis-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--odoo-border-soft);
+}
+
+.cc-croquis {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+}
+
+.cc-croquis-canvas {
+    width: 100%;
+    min-height: 32rem;
+    max-height: 45rem;
+    position: relative;
+    background: var(--odoo-surface-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.cc-croquis-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 40rem;
+    display: block;
+    object-fit: contain;
+}
+
+.cc-croquis-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    color: var(--odoo-text-muted);
+    text-align: center;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+}
+
+.cc-croquis-empty i {
+    font-size: 2.5rem;
+    color: var(--odoo-accent);
+}
+
+.cc-croquis-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--odoo-card-bg);
+    border-top: 1px solid var(--odoo-border-soft);
+    font-size: 0.85rem;
+    color: var(--odoo-text-muted);
+}
+
+.cc-croquis-legend b {
+    color: var(--odoo-text-strong);
+}
+
+.odoo-field-croquis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.odoo-label-croquis {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--odoo-text-muted);
+    margin-bottom: 0;
+}
+
+.odoo-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.25rem;
+    margin-bottom: 1rem;
+    background: var(--odoo-card-bg);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-lg);
+    box-shadow: var(--odoo-shadow-sm);
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.odoo-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--odoo-radius-md);
+    background: transparent;
+    color: var(--odoo-text-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.odoo-tab:hover:not(.active):not(.add) {
+    background: var(--odoo-hover-bg);
+    color: var(--odoo-text);
+}
+
+.odoo-tab.active {
+    background: var(--odoo-accent);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(135, 90, 123, 0.35);
+}
+
+.odoo-color-swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--odoo-border);
+    box-shadow: var(--odoo-shadow-sm);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   BARRA DE ESTADO ESTILO ODOO (STATUSBAR PIPELINE)
+   ============================================================ */
+
+.odoo-statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.25rem 0;
+}
+
+.odoo-statusbar-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    flex: 1 1 auto;
+    padding: 0.375rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--odoo-text-muted);
+    background-color: var(--odoo-surface-subtle);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-sm);
+    user-select: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.odoo-statusbar-step:first-child {
+    margin-left: 0;
+    padding-left: 0.85rem;
+    clip-path: polygon(0% 0%, calc(100% - 9px) 0%, 100% 50%, calc(100% - 9px) 100%, 0% 100%);
+}
+
+.odoo-statusbar-step:last-child {
+    padding-right: 0.85rem;
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 9px 50%);
+}
+
+.odoo-statusbar-step.is-done {
+    background-color: var(--odoo-primary-tint);
+    border-color: var(--odoo-primary-soft);
+    color: var(--odoo-accent);
+}
+
+.odoo-statusbar-step.is-active {
+    background-color: var(--odoo-primary);
+    border-color: var(--odoo-primary);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.odoo-step-icon {
+    font-size: 0.68rem;
+}
+
+/* ============================================================
+   CELDAS FINANCIERAS COMPACTAS ESTILO EXCEL (USD / MXN)
+   ============================================================ */
+
+.odoo-label-compact {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--odoo-text-muted);
+    margin-bottom: 0.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.odoo-excel-input {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    padding: 0.35rem 0.55rem;
+    height: 100%;
+    min-height: 2.65rem;
+}
+
+.odoo-money-box {
+    background: var(--odoo-input-bg);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-sm);
+    padding: 0.25rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.odoo-money-usd,
+.odoo-money-mxn {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    text-align: right;
+    line-height: 1.2;
+}
+
+.odoo-money-usd {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--odoo-text-strong);
+}
+
+.odoo-money-mxn {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--odoo-text-muted);
+    border-top: 1px dashed var(--odoo-border-soft);
+    padding-top: 0.1rem;
+}
+
+.odoo-curr-tag {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--odoo-accent);
+    opacity: 0.9;
+    margin-right: 0.35rem;
+}
+
+/* ============================================================
+   BOTÓN Y PANEL DESPLEGABLE DE FILTROS DE ESTADO
+   ============================================================ */
+
+.odoo-filter-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.odoo-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--odoo-primary);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.odoo-btn-ghost.is-filtered {
+    border-color: var(--odoo-primary);
+    background: var(--odoo-primary-tint);
+    color: var(--odoo-accent);
+}
+
+.odoo-filter-panel {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 0;
+    z-index: 50;
+    width: 17.5rem;
+    background: var(--odoo-card-bg);
+    border: 1px solid var(--odoo-border);
+    border-radius: var(--odoo-radius-md);
+    box-shadow: var(--odoo-shadow-lg);
+    padding: 0.75rem;
+    animation: odooFadeDown 0.15s ease-out;
+}
+
+@keyframes odooFadeDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.odoo-filter-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--odoo-border-soft);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--odoo-text-strong);
+}
+
+.odoo-filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+.odoo-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--odoo-radius-sm);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--odoo-text);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+    margin: 0;
+}
+
+.odoo-filter-option:hover {
+    background: var(--odoo-hover-bg);
+}
+
+.odoo-filter-option input[type="checkbox"] {
+    accent-color: var(--odoo-primary);
+    width: 0.95rem;
+    height: 0.95rem;
+    cursor: pointer;
+    margin: 0;
+}
+
+.odoo-filter-panel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--odoo-border-soft);
+}
+
+.odoo-actualizaciones-scroll {
+    max-height: 35vh;
+    overflow-y: auto;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--odoo-scrollbar-thumb) transparent;
+}
+
+.odoo-actualizaciones-scroll::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+}
+
+.odoo-actualizaciones-scroll::-webkit-scrollbar-thumb {
+    background: var(--odoo-scrollbar-thumb);
+    border-radius: 0.5rem;
+}
+
+.odoo-actualizaciones-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--odoo-card-bg);
+    box-shadow: inset 0 -1px 0 var(--odoo-border);
+}
+
+.odoo-check-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--odoo-text-muted);
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+    padding: 0.25rem 0;
+}
+
+.odoo-check-inline:hover {
+    color: var(--odoo-text-strong);
+}
+
+.odoo-checkbox {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--odoo-primary);
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   MEDIA QUERIES
    ============================================================ */
 
 @media (max-width: 1400px) {
     .odoo-header-actions .odoo-btn {
-        padding: 0.5625rem 0.75rem;
+        padding: 0.5rem 0.7rem;
         font-size: 0.8rem;
     }
     .odoo-kpi-card {
-        min-width: 7rem;
-        padding: 0.25rem 0.5rem;
-    }
-    .odoo-kpi-value {
-        font-size: 0.85rem;
+        min-width: 7.5rem;
+        padding: 0.25rem 0.55rem;
     }
 }
 
@@ -677,18 +1372,26 @@
         flex-direction: column;
         align-items: stretch;
     }
-    .odoo-header-right {
-        margin-left: 0;
-        justify-content: space-between;
-        width: 100%;
+    .odoo-screen-grid,
+    .o_creacion_croquis .cc-body {
+        grid-template-columns: 1fr;
+        height: auto;
     }
-    .odoo-header-kpis {
-        width: 100%;
-        justify-content: flex-end;
+    .odoo-statusbar-step,
+    .odoo-statusbar-step:first-child,
+    .odoo-statusbar-step:last-child {
+        clip-path: none;
+        margin-left: 0;
+        border-radius: var(--odoo-radius-sm);
+        padding: 0.375rem 0.65rem;
     }
 }
 
 @media (max-width: 768px) {
+    .odoo-search-box {
+        max-width: 100%;
+        width: 100%;
+    }
     .odoo-header-actions,
     .odoo-header-kpis {
         justify-content: center;
@@ -697,5 +1400,13 @@
     .odoo-kpi-card {
         flex: 1;
         min-width: 45%;
+    }
+    .odoo-filter-wrapper,
+    .odoo-filter-wrapper > .odoo-btn,
+    .odoo-filter-panel {
+        width: 100%;
+    }
+    .odoo-field-croquis {
+        grid-template-columns: 1fr;
     }
 }
